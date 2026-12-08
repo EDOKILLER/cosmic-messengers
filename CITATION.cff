@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite the Pierre Auger and IceCube data as the collaborations ask."
+title: "Cosmic Messengers (Messaggeri dal cosmo)"
+version: "1.0"
+date-released: "2026-12-07"
+license: BSD-3-Clause
+repository-code: "https://github.com/EDOKILLER/cosmic-messengers"
+authors:
+  - family-names: Battistel
+    given-names: Edoardo
+abstract: "Ultra-high-energy cosmic rays (Pierre Auger Observatory open data) and neutrinos (IceCube 10-year data and IceCat-1): an animated WebGL sky where twenty years of real particles arrive in time order, with the Auger dipole, energy spectrum, Centaurus A excess and neutrino point-source likelihood."
+keywords:
+  - astronomy
+  - astrophysics
+  - cosmic rays
+  - neutrinos
+  - Pierre Auger Observatory
+  - IceCube
+  - multi-messenger astronomy
+  - anisotropy
+  - WebGL
+  - sonification

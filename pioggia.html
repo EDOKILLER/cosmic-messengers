@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La pioggia dal cosmo – Messaggeri dal cosmo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #02040b; overflow: hidden; font-family: "Ubuntu", "Segoe UI", system-ui, sans-serif; color: #e5e7eb; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #gl { z-index: 0; } #sopra { z-index: 1; cursor: grab; } #sopra.trascina { cursor: grabbing; }
+  .pannello { position: absolute; z-index: 2; background: rgba(8, 12, 28, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+              border-radius: 14px; backdrop-filter: blur(6px); padding: 14px 18px; font-size: 15px; line-height: 1.4; }
+  #data { top: 18px; left: 50%; transform: translateX(-50%); text-align: center; padding: 10px 26px; }
+  #data .anno { font-size: 44px; font-weight: 700; letter-spacing: 1px; color: #fde68a; font-variant-numeric: tabular-nums; }
+  #data .mese { font-size: 16px; color: #cbd5e1; margin-top: -4px; }
+  #conti { top: 18px; left: 18px; min-width: 250px; }
+  #conti .riga { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+  #conti .pallino { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  #conti .num { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+  #conti h3, #info h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #94a3b8; font-weight: 600; }
+  #ultimo { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.2); font-size: 14px; color: #fcd34d; min-height: 40px; }
+  #comandi { bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 94vw; }
+  button, select { font: inherit; font-size: 15px; color: #e5e7eb; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148,163,184,0.35);
+                   border-radius: 9px; padding: 7px 13px; cursor: pointer; }
+  button:hover { background: rgba(51, 65, 85, 0.95); } button.attivo { background: #b45309; border-color: #f59e0b; color: #fff; }
+  #comandi label { display: flex; align-items: center; gap: 5px; font-size: 14px; cursor: pointer; user-select: none; }
+  #comandi input[type=checkbox] { width: 18px; height: 18px; accent-color: #f59e0b; }
+  #linea { position: absolute; z-index: 2; bottom: 82px; left: 8%; right: 8%; height: 6px; background: rgba(148,163,184,0.2); border-radius: 3px; cursor: pointer; }
+  #linea div { height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #38bdf8); border-radius: 3px; }
+  #info { top: 18px; right: 18px; width: 330px; max-height: calc(100vh - 160px); overflow-y: auto; font-size: 14px; }
+  #info p { margin: 6px 0; } #info .risultato { color: #fde68a; } #info .piccolo { color: #94a3b8; font-size: 12.5px; }
+  #scheda { position: absolute; z-index: 3; display: none; max-width: 300px; font-size: 14px; pointer-events: none; }
+  #firma { position: absolute; z-index: 2; right: 14px; bottom: 8px; font-size: 12px; color: #64748b; }
+  #avviso { position: absolute; z-index: 4; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 40px; }
+  .nascosto { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="sopra"></canvas>
+
+<div id="data" class="pannello"><div class="anno" id="anno">2004</div><div class="mese" id="mese">gennaio</div></div>
+
+<div id="conti" class="pannello">
+  <h3>Arrivati finora</h3>
+  <div class="riga"><span class="pallino" style="background:#fbbf24"></span>Raggi cosmici (Auger, 10 %)<span class="num" id="n0">0</span></div>
+  <div class="riga"><span class="pallino" style="background:#f97316;box-shadow:0 0 8px #f97316"></span>I più energetici (≥ 46 EeV)<span class="num" id="n1">0</span></div>
+  <div class="riga"><span class="pallino" style="background:#38bdf8"></span>Neutrini (IceCube)<span class="num" id="n2">0</span></div>
+  <div class="riga"><span class="pallino" style="background:#e0f2fe;box-shadow:0 0 8px #67e8f9"></span>Allarmi di neutrini (IceCat-1)<span class="num" id="n3">0</span></div>
+  <div id="ultimo"></div>
+</div>
+
+<div id="info" class="pannello">
+  <h3>Cosa stai vedendo</h3>
+  <p>La sfera è il cielo intero visto da fuori, con la Via Lattea e le galassie vicine. Ogni goccia è una particella vera arrivata sulla Terra, nell'ordine vero degli anni.</p>
+  <p><b style="color:#fbbf24">Gialle</b>: raggi cosmici di energia estrema dell'Osservatorio Pierre Auger (Argentina). <b style="color:#f97316">Arancioni</b>: i più energetici mai misurati, fino a 166 EeV (una pallina da tennis lanciata forte, in un solo nucleo atomico).</p>
+  <p><b style="color:#38bdf8">Azzurre</b>: neutrini di IceCube (Polo Sud), le tracce più energetiche. <b style="color:#e0f2fe">Bianche con alone</b>: gli allarmi, neutrini che probabilmente vengono da fuori della Galassia.</p>
+  <p>Il colore della sfera (rosso = più particelle del previsto, blu = meno) è la mappa lisciata dei raggi cosmici sopra 8 EeV: con gli anni il rumore si calma.</p>
+  <div id="risultati"></div>
+  <p class="piccolo" id="fonti"></p>
+</div>
+
+<div id="linea" title="Clic per saltare a una data"><div id="avanz"></div></div>
+
+<div id="comandi" class="pannello">
+  <button id="b_play">Pausa</button>
+  <button id="b_inizio" title="Ricomincia dal 2004">Da capo</button>
+  <button id="b_fine" title="Mostra tutti gli anni">Tutti gli anni</button>
+  <select id="s_vel" title="Velocità">
+    <option value="40">1 anno in 40 s</option>
+    <option value="20">1 anno in 20 s</option>
+    <option value="10" selected>1 anno in 10 s</option>
+    <option value="5">1 anno in 5 s</option>
+    <option value="2">1 anno in 2 s</option>
+  </select>
+  <label><input type="checkbox" id="c_auger" checked>Raggi cosmici</label>
+  <label><input type="checkbox" id="c_nu" checked>Neutrini</label>
+  <label><input type="checkbox" id="c_mappa" checked>Mappa</label>
+  <label><input type="checkbox" id="c_nomi" checked>Nomi</label>
+  <label><input type="checkbox" id="c_suono">Suono</label>
+  <button id="b_dipolo" title="La direzione da cui arrivano più raggi cosmici">Dipolo</button>
+  <button id="b_pannelli" title="Nasconde i riquadri (tasto H)">Riquadri</button>
+</div>
+
+<div id="scheda" class="pannello"></div>
+<div id="firma">Messaggeri dal cosmo · © 2026 Edoardo Battistel</div>
+<div id="avviso" class="pannello"></div>
+
+<script src="dati_pioggia.js"></script>
+<script>
+"use strict";
+// ======================================================================= dati
+const PARAM = new URLSearchParams(location.search);
+const MODO = PARAM.get("modo") || "";             // "" | "salvaschermo" | "sfondo"
+const QUIETO = MODO === "salvaschermo" || MODO === "sfondo";
+const D = (typeof DATI_PIOGGIA !== "undefined") ? DATI_PIOGGIA : null;
+if (!D) {
+  const a = document.getElementById("avviso");
+  a.style.display = "flex";
+  a.textContent = "Mancano i dati (dati_pioggia.js): apri la pagina dal programma «Messaggeri dal cosmo».";
+  throw new Error("dati mancanti");
+}
+const INFO = D.info;
+const EV = D.eventi;            // [t, ra, dec, logE, tipo, signal?]
+const N_EV = EV.length;
+const T0 = Date.UTC(2004, 0, 1) / 1000, T1 = Math.max(EV[N_EV - 1][0], Date.UTC(2023, 11, 31) / 1000);
+const ANNO = 365.25 * 86400;
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const COLORI = [[251,191,36], [249,115,22], [56,189,248], [224,242,254]];
+const RAD = Math.PI / 180;
+
+// matrice equatoriali -> galattiche
+const RG = [[-0.0548755604, -0.8734370902, -0.4838350155],
+            [ 0.4941094279, -0.4448296300,  0.7469822445],
+            [-0.8676661490, -0.1980763734,  0.4559837762]];
+
+// posizione nel «mondo»: la RA e' specchiata per vedere il cielo come da Terra (est a sinistra con il nord in alto)
+function mondo(ra, dec) {
+  const a = -ra * RAD, d = dec * RAD;
+  return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+}
+function eqv(ra, dec) { const a = ra * RAD, d = dec * RAD; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; }
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// pre-calcolo dei vettori degli eventi
+const POS = new Float32Array(N_EV * 3);
+for (let i = 0; i < N_EV; i++) { const p = mondo(EV[i][1], EV[i][2]); POS.set(p, i * 3); }
+
+// ======================================================================= telecamera
+const cam = { yaw: 0, pitch: 0, dist: 3.4, giraAuto: true, fuoco: 1.0 };
+(function () { const p = mondo(235, -38); cam.yaw = Math.atan2(p[1], p[0]); cam.pitch = Math.asin(p[2]) * 0.8; })();
+let base = null;
+function aggiornaCamera() {
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const pos = [cam.dist * cp * Math.cos(cam.yaw), cam.dist * cp * Math.sin(cam.yaw), cam.dist * sp];
+  const avanti = norm([-pos[0], -pos[1], -pos[2]]);
+  const destra = norm(cross(avanti, [0, 0, 1]));
+  const su = cross(destra, avanti);
+  base = { pos, avanti, destra, su };
+}
+let W = 0, H = 0, DPR = 1, SCALA = 1;
+function proietta(p) {
+  const r = [p[0] - base.pos[0], p[1] - base.pos[1], p[2] - base.pos[2]];
+  const z = dot(r, base.avanti);
+  if (z <= 0.01) return null;
+  const f = SCALA / z;
+  return [W / 2 + dot(r, base.destra) * f, H / 2 - dot(r, base.su) * f, z];
+}
+function visibile(p) {     // il punto della sfera guarda la telecamera?
+  return (p[0] * (base.pos[0] - p[0]) + p[1] * (base.pos[1] - p[1]) + p[2] * (base.pos[2] - p[2])) > 0;
+}
+
+// ======================================================================= WebGL: la sfera
+const glc = document.getElementById("gl");
+const gl = glc.getContext("webgl", { antialias: true, premultipliedAlpha: false });
+const VS = `attribute vec2 p; varying vec2 q; void main(){ q = p; gl_Position = vec4(p, 0.0, 1.0); }`;
+const FS = `
+precision highp float;
+varying vec2 q;
+uniform vec3 uPos, uAv, uDe, uSu; uniform float uF, uAsp, uTempo, uMappa;
+uniform sampler2D uTex;
+const mat3 RG = mat3(-0.0548755604, 0.4941094279, -0.8676661490,
+                     -0.8734370902, -0.4448296300, -0.1980763734,
+                     -0.4838350155, 0.7469822445, 0.4559837762);
+float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float rumore(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i), hash(i+vec3(1,0,0)), f.x), mix(hash(i+vec3(0,1,0)), hash(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x), mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 x){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * rumore(x); x *= 2.03; a *= 0.5; } return v; }
+vec3 stelle(vec3 d){
+  vec3 c = vec3(0.004, 0.007, 0.02);
+  for (int k = 0; k < 3; k++){
+    float s = 90.0 + float(k) * 110.0;
+    vec3 g = floor(d * s); float h = hash(g + float(k) * 13.1);
+    if (h > 0.985){ vec3 cc = (g + 0.5 + 0.35 * (vec3(hash(g+1.7), hash(g+2.9), hash(g+4.3)) - 0.5)) / s;
+      float r = length(d * s - cc * s); float b = smoothstep(0.55, 0.0, r) * (h - 0.985) * 66.0;
+      c += b * mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.85, 0.7), hash(g + 7.7)); }
+  }
+  return c;
+}
+void main(){
+  vec2 s = vec2(q.x * uAsp, q.y);
+  vec3 dir = normalize(uAv * uF + uDe * s.x + uSu * s.y);
+  vec3 o = uPos;
+  float b = dot(o, dir), c = dot(o, o) - 1.0, disc = b*b - c;
+  vec3 col = stelle(dir);
+  // alone attorno alla sfera
+  float dmin = length(o - dir * dot(o, dir));
+  col += vec3(0.20, 0.35, 0.85) * 0.22 * exp(-pow(max(dmin - 1.0, 0.0) * 6.0, 1.2));
+  if (disc > 0.0){
+    float t = -b - sqrt(disc);
+    vec3 p = o + dir * t;                 // punto sulla sfera (mondo)
+    vec3 e = vec3(p.x, -p.y, p.z);        // equatoriale vero (RA non specchiata)
+    float ra = atan(e.y, e.x); if (ra < 0.0) ra += 6.2831853;
+    float de = asin(clamp(e.z, -1.0, 1.0));
+    vec3 g = RG * e;
+    float bl = asin(clamp(g.z, -1.0, 1.0)); float l = atan(g.y, g.x);
+    float lw = abs(l);
+    // Via Lattea: fascia luminosa con polveri, piu' brillante verso il centro
+    float fascia = exp(-pow(bl / (0.13 + 0.07 * smoothstep(0.0, 2.5, lw)), 2.0));
+    float centro = 0.35 + 0.9 * exp(-pow(lw / 0.55, 2.0)) * exp(-pow(bl / 0.22, 2.0));
+    float nuvole = fbm(g * 9.0 + 3.0);
+    float polvere = smoothstep(0.42, 0.75, fbm(g * 22.0)) * exp(-pow(bl / 0.045, 2.0));
+    vec3 vl = (vec3(0.55, 0.62, 0.9) * fascia * (0.55 + 0.7 * nuvole) * centro + vec3(1.0, 0.82, 0.55) * 0.5 * exp(-pow(lw/0.35,2.0)) * exp(-pow(bl/0.12,2.0)));
+    vl *= (1.0 - 0.75 * polvere);
+    vec3 n = normalize(p);
+    float luce = 0.55 + 0.45 * max(dot(n, normalize(-uAv + vec3(0.2, 0.3, 0.5))), 0.0);
+    vec3 sfera = vec3(0.02, 0.035, 0.08) + vl * 0.62;
+    sfera += 0.6 * stelle(e) * 0.5;
+    // griglia RA/Dec ogni 30 gradi
+    float gr = 0.0;
+    float dra = abs(fract(ra / 0.5235988 + 0.5) - 0.5) * 0.5235988 * cos(de);
+    float dde = abs(fract(de / 0.5235988 + 0.5) - 0.5) * 0.5235988;
+    gr = max(smoothstep(0.004, 0.0, dra), smoothstep(0.004, 0.0, dde));
+    float equa = smoothstep(0.006, 0.0, abs(de));
+    sfera += vec3(0.25, 0.35, 0.6) * gr * 0.35 + vec3(0.4, 0.5, 0.8) * equa * 0.35;
+    // mappa dei raggi cosmici (texture equirettangolare)
+    vec4 m = texture2D(uTex, vec2(ra / 6.2831853, de / 3.1415927 + 0.5));
+    sfera = mix(sfera, m.rgb, m.a * uMappa);
+    float bordo = pow(1.0 - max(dot(n, -dir), 0.0), 3.0);
+    sfera = sfera * luce + vec3(0.25, 0.45, 1.0) * bordo * 0.55;
+    col = sfera;
+  }
+  gl_FragColor = vec4(pow(col, vec3(0.92)), 1.0);
+}`;
+let prog = null, uni = {}, tex = null;
+function compila(tipo, src) {
+  const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+if (gl) {
+  prog = gl.createProgram();
+  gl.attachShader(prog, compila(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compila(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ["uPos", "uAv", "uDe", "uSu", "uF", "uAsp", "uTempo", "uMappa", "uTex"]) uni[n] = gl.getUniformLocation(prog, n);
+  tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);   // WebGL 1: una texture non potenza di 2 con REPEAT e' «incompleta» e si legge nera
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+// ======================================================================= mappa lisciata dei raggi cosmici
+const MW = 180, MH = 90, PASSO = 2, RAGGIO = 45, SOGLIA_MAPPA = Math.log10(8e18);
+const centri = new Float32Array(MW * MH * 3);
+for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+  const v = eqv((i + 0.5) * PASSO, -90 + (j + 0.5) * PASSO); centri.set(v, (j * MW + i) * 3);
+}
+const oss = new Float32Array(MW * MH);
+let nMappa = 0;
+// frazione attesa per riga (dall'esposizione per riga di declinazione, uniforme in RA)
+const ESPO = INFO.esposizione;   // 180 valori, dec -89,5 ... +89,5
+const attesoRiga = new Float32Array(MH);
+(function () {
+  const cosr = Math.cos(RAGGIO * RAD);
+  let tot = 0; const pesi = [];
+  for (let k = 0; k < 180; k++) { const de = -89.5 + k; const w = ESPO[k] * Math.cos(de * RAD); pesi.push(w); tot += w * 360; }
+  for (let j = 0; j < MH; j++) {
+    const c = eqv(0, -90 + (j + 0.5) * PASSO); let s = 0;
+    for (let k = 0; k < 180; k++) {
+      if (pesi[k] <= 0) continue;
+      const de = (-89.5 + k) * RAD;
+      for (let a = 0; a < 360; a += 2) {
+        const v = [Math.cos(de) * Math.cos(a * RAD), Math.cos(de) * Math.sin(a * RAD), Math.sin(de)];
+        if (dot(c, v) >= cosr) s += pesi[k] * 2;
+      }
+    }
+    attesoRiga[j] = s / tot;
+  }
+})();
+function aggiungiMappa(i) {
+  const cosr = Math.cos(RAGGIO * RAD);
+  const v = eqv(EV[i][1], EV[i][2]);
+  for (let k = 0; k < MW * MH; k++) {
+    if (centri[k*3] * v[0] + centri[k*3+1] * v[1] + centri[k*3+2] * v[2] >= cosr) oss[k] += 1;
+  }
+  nMappa++;
+}
+const pixMappa = new Uint8Array(MW * MH * 4);
+function aggiornaTexture() {
+  if (!gl) return;
+  const scala = 0.15;      // ±15 % = colore pieno
+  for (let j = 0; j < MH; j++) {
+    const att = attesoRiga[j] * nMappa;
+    for (let i = 0; i < MW; i++) {
+      const k = j * MW + i; let r = 0, g = 0, b = 0, a = 0;
+      if (att > 40) {
+        const x = Math.max(-1, Math.min(1, (oss[k] / att - 1) / scala));
+        const fid = Math.min(1, (att - 40) / 120);
+        if (x > 0) { r = 255; g = 90 + 60 * (1 - x); b = 60; } else { r = 60; g = 140; b = 255; }
+        a = Math.pow(Math.min(1, Math.abs(x)), 0.8) * 0.55 * fid * 255;
+      }
+      pixMappa.set([r, g, b, a], k * 4);
+    }
+  }
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixMappa);
+}
+
+// ======================================================================= suono
+let audio = null, ultimaNota = 0;
+const SCALA_PENTA = [0, 2, 4, 7, 9];
+function nota(logE, tipo, pan) {
+  if (!audio || audio.state !== "running") return;
+  const ora = audio.currentTime;
+  if (ora - ultimaNota < 0.09) return;
+  ultimaNota = ora;
+  // altezza dall'energia: raggi cosmici 18,6-20,2; neutrini 12-15,5 (log10 eV)
+  const x = tipo < 2 ? (logE - 18.6) / 1.6 : (logE - 12.5) / 3.0;
+  const passo = Math.round(Math.max(0, Math.min(1, x)) * 14);
+  const semitoni = Math.floor(passo / 5) * 12 + SCALA_PENTA[passo % 5];
+  const freq = (tipo < 2 ? 196 : 392) * Math.pow(2, semitoni / 12);
+  const o = audio.createOscillator(), g = audio.createGain(), p = audio.createStereoPanner();
+  o.type = tipo < 2 ? "triangle" : "sine";
+  o.frequency.value = freq;
+  const forte = tipo === 1 || tipo === 3 ? 0.22 : 0.07;
+  g.gain.setValueAtTime(0, ora);
+  g.gain.linearRampToValueAtTime(forte, ora + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0008, ora + (tipo === 1 || tipo === 3 ? 2.4 : 0.9));
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  o.connect(g).connect(p).connect(audio.destination);
+  o.start(ora); o.stop(ora + 2.6);
+}
+
+// ======================================================================= stato della pioggia
+const st = { t: T0, indice: 0, gioca: true, secPerAnno: 10, conti: [0, 0, 0, 0], ultimoGrande: null, dipolo: false,
+             mostra: [true, true, true, true], mappa: true, nomi: true, pannelli: !QUIETO };
+const gocce = [];                 // {i, nascita}
+const arrivati = new Uint8Array(N_EV);
+let ultimoTex = 0, mappaSporca = false;
+
+function tipoVisibile(tp) { return tp < 2 ? st.mostra[0] : st.mostra[2]; }
+
+function avanzaFino(t, conGocce) {
+  while (st.indice < N_EV && EV[st.indice][0] <= t) {
+    const i = st.indice, e = EV[i], tp = e[4];
+    arrivati[i] = 1;
+    st.conti[tp]++;
+    if (tp < 2 && e[3] >= SOGLIA_MAPPA) { aggiungiMappa(i); mappaSporca = true; }
+    if (conGocce && tipoVisibile(tp)) {
+      gocce.push({ i, nascita: performance.now() });
+      if (tp === 1 || tp === 3) mostraUltimo(i);
+      const p = proietta(POS.subarray(i * 3, i * 3 + 3));
+      if (p && visibile(POS.subarray(i * 3, i * 3 + 3))) nota(e[3], tp, (p[0] / W) * 2 - 1);
+    }
+    st.indice++;
+  }
+  if (gocce.length > 900) gocce.splice(0, gocce.length - 900);
+}
+function ricomincia(t) {
+  st.t = T0; st.indice = 0; st.conti = [0, 0, 0, 0]; gocce.length = 0; arrivati.fill(0);
+  oss.fill(0); nMappa = 0; mappaSporca = true;
+  document.getElementById("ultimo").innerHTML = "";
+  if (t !== undefined && t > T0) { avanzaFino(t, false); st.t = t; }
+}
+function energiaTesto(logE) {
+  const E = Math.pow(10, logE);
+  if (E >= 1e18) return (E / 1e18).toFixed(0) + " EeV";
+  if (E >= 1e15) return (E / 1e15).toFixed(1).replace(".", ",") + " PeV";
+  return (E / 1e12).toFixed(0) + " TeV";
+}
+function dataTesto(t) { const d = new Date(t * 1000); return d.getUTCDate() + " " + MESI[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+function vicina(i) {
+  let best = null, bd = 1e9;
+  for (const g of INFO.galassie) {
+    const a = eqv(g.ra, g.dec), b = eqv(EV[i][1], EV[i][2]);
+    const dd = Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) / RAD;
+    if (dd < bd) { bd = dd; best = g; }
+  }
+  return bd < 25 ? `, a ${bd.toFixed(0)}° da ${best.nome}` : "";
+}
+function mostraUltimo(i) {
+  const e = EV[i];
+  const el = document.getElementById("ultimo");
+  if (e[4] === 1) el.innerHTML = `Raggio cosmico da <b>${energiaTesto(e[3])}</b><br>${dataTesto(e[0])}${vicina(i)}`;
+  else el.innerHTML = `<span style="color:#a5f3fc">Allarme di neutrino da <b>${energiaTesto(e[3])}</b>` +
+                      (e[5] !== undefined ? ` (cosmico al ${Math.round(e[5] * 100)} %)` : "") + `<br>${dataTesto(e[0])}${vicina(i)}</span>`;
+}
+
+// ======================================================================= disegno sopra la sfera
+const cv = document.getElementById("sopra");
+const ctx = cv.getContext("2d");
+function ridimensiona() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.width = Math.round(innerWidth * DPR); H = cv.height = Math.round(innerHeight * DPR);
+  glc.width = W; glc.height = H;
+  SCALA = H / 2 / Math.tan(25 * RAD);
+  cam.fuoco = 1 / Math.tan(25 * RAD);
+  if (gl) gl.viewport(0, 0, W, H);
+}
+addEventListener("resize", ridimensiona);
+ridimensiona();
+
+function disegnaGL(tempo) {
+  if (!gl) return;
+  gl.uniform3fv(uni.uPos, base.pos); gl.uniform3fv(uni.uAv, base.avanti);
+  gl.uniform3fv(uni.uDe, base.destra); gl.uniform3fv(uni.uSu, base.su);
+  gl.uniform1f(uni.uF, cam.fuoco); gl.uniform1f(uni.uAsp, W / H); gl.uniform1f(uni.uTempo, tempo / 1000);
+  gl.uniform1f(uni.uMappa, st.mappa ? 1 : 0);
+  gl.uniform1i(uni.uTex, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function disegnaPunti() {
+  // tutti i punti gia' arrivati, piccoli; i piu' energetici piu' grandi
+  const visti = [[], [], [], []];
+  for (let i = 0; i < st.indice; i++) {
+    const tp = EV[i][4];
+    if (!tipoVisibile(tp)) continue;
+    const p = POS.subarray(i * 3, i * 3 + 3);
+    if (!visibile(p)) continue;
+    const q = proietta(p); if (!q) continue;
+    visti[tp].push(q[0], q[1], i);
+  }
+  const s = DPR;
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = "rgba(56,189,248,0.38)";
+  for (let k = 0; k < visti[2].length; k += 3) ctx.fillRect(visti[2][k] - s, visti[2][k + 1] - s, 2 * s, 2 * s);
+  ctx.fillStyle = "rgba(251,191,36,0.42)";
+  for (let k = 0; k < visti[0].length; k += 3) {
+    const r = s * (0.8 + Math.max(0, EV[visti[0][k + 2]][3] - 18.6) * 2.2);
+    ctx.fillRect(visti[0][k] - r, visti[0][k + 1] - r, 2 * r, 2 * r);
+  }
+  for (let k = 0; k < visti[3].length; k += 3) {
+    const sig = EV[visti[3][k + 2]][5] || 0.3;
+    ctx.strokeStyle = `rgba(165,243,252,${0.35 + 0.5 * sig})`; ctx.lineWidth = 1.2 * s;
+    ctx.beginPath(); ctx.arc(visti[3][k], visti[3][k + 1], (3 + 5 * sig) * s, 0, 6.2832); ctx.stroke();
+  }
+  for (let k = 0; k < visti[1].length; k += 3) {
+    const lE = EV[visti[1][k + 2]][3];
+    const r = s * (3 + (lE - 19.66) * 14);
+    const gr = ctx.createRadialGradient(visti[1][k], visti[1][k + 1], 0, visti[1][k], visti[1][k + 1], r * 2.4);
+    gr.addColorStop(0, "rgba(255,237,213,0.95)"); gr.addColorStop(0.35, "rgba(249,115,22,0.75)"); gr.addColorStop(1, "rgba(249,115,22,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(visti[1][k], visti[1][k + 1], r * 2.4, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function disegnaGocce(ora) {
+  ctx.globalCompositeOperation = "lighter";
+  for (let k = gocce.length - 1; k >= 0; k--) {
+    const g = gocce[k]; const e = EV[g.i]; const tp = e[4];
+    const eta = (ora - g.nascita) / 1000;
+    const durata = tp === 1 || tp === 3 ? 3.2 : 1.4;
+    if (eta > durata) { gocce.splice(k, 1); continue; }
+    const p = POS.subarray(g.i * 3, g.i * 3 + 3);
+    const caduta = 0.45;
+    const [cr, cg, cb] = COLORI[tp];
+    const grande = tp === 1 || tp === 3;
+    if (!visibile(p)) continue;              // le gocce dietro la sfera non passano davanti
+    if (eta < caduta) {
+      // la goccia cade verso la sfera lungo la direzione d'arrivo
+      const f = eta / caduta, h1 = 1 + 1.6 * (1 - f) * (1 - f), h0 = h1 + 0.35 * (1 - f) + 0.05;
+      const a = proietta([p[0] * h0, p[1] * h0, p[2] * h0]), b = proietta([p[0] * h1, p[1] * h1, p[2] * h1]);
+      if (!a || !b) continue;
+      const lin = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+      lin.addColorStop(0, `rgba(${cr},${cg},${cb},0)`); lin.addColorStop(1, `rgba(${cr},${cg},${cb},${grande ? 1 : 0.8})`);
+      ctx.strokeStyle = lin; ctx.lineWidth = (grande ? 3 : 1.6) * DPR; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    } else if (visibile(p)) {
+      const q = proietta(p); if (!q) continue;
+      const f = (eta - caduta) / (durata - caduta);
+      const r = (grande ? 46 : 16) * DPR * Math.sqrt(f);
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(1 - f) * (grande ? 0.9 : 0.6)})`;
+      ctx.lineWidth = (grande ? 2.4 : 1.3) * DPR;
+      ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 6.2832); ctx.stroke();
+      if (grande) {
+        ctx.beginPath(); ctx.arc(q[0], q[1], r * 0.55, 0, 6.2832); ctx.stroke();
+        const lampo = Math.max(0, 1 - f * 3);
+        if (lampo > 0) {
+          const gr = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 30 * DPR);
+          gr.addColorStop(0, `rgba(255,255,255,${lampo})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q[0], q[1], 30 * DPR, 0, 6.2832); ctx.fill();
+        }
+      }
+    }
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function disegnaGalassie() {
+  if (!st.nomi) return;
+  ctx.font = `${13 * DPR}px Ubuntu, system-ui, sans-serif`;
+  ctx.textBaseline = "middle";
+  for (const g of INFO.galassie) {
+    const p = mondo(g.ra, g.dec);
+    if (!visibile(p)) continue;
+    const q = proietta(p); if (!q) continue;
+    const col = g.tipo === "blazar" ? "#c4b5fd" : g.tipo === "starburst" ? "#86efac" : g.tipo === "Seyfert" ? "#7dd3fc" : "#fca5a5";
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3 * DPR;
+    ctx.beginPath(); ctx.arc(q[0], q[1], 6 * DPR, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(q[0] - 10 * DPR, q[1]); ctx.lineTo(q[0] - 7 * DPR, q[1]); ctx.moveTo(q[0] + 7 * DPR, q[1]); ctx.lineTo(q[0] + 10 * DPR, q[1]); ctx.stroke();
+    ctx.fillStyle = "rgba(2,4,11,0.55)";
+    const w = ctx.measureText(g.nome).width;
+    ctx.fillRect(q[0] + 12 * DPR, q[1] - 9 * DPR, w + 8 * DPR, 18 * DPR);
+    ctx.fillStyle = col; ctx.fillText(g.nome, q[0] + 16 * DPR, q[1]);
+  }
+  // centro galattico
+  const gc = mondo(266.405, -28.936);
+  if (visibile(gc)) { const q = proietta(gc); if (q) { ctx.fillStyle = "rgba(255,237,180,0.9)"; ctx.fillText("✦ centro della Galassia", q[0] + 8 * DPR, q[1]); } }
+}
+
+function freccia(ra, dec, colore, testo, tratteggio) {
+  const p = mondo(ra, dec);
+  const a = proietta(p), b = proietta([p[0] * 1.55, p[1] * 1.55, p[2] * 1.55]);
+  if (!a || !b) return;
+  ctx.strokeStyle = colore; ctx.fillStyle = colore; ctx.lineWidth = 3 * DPR;
+  ctx.setLineDash(tratteggio ? [8 * DPR, 6 * DPR] : []);
+  ctx.globalAlpha = visibile(p) ? 1 : 0.45;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.setLineDash([]);
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+  ctx.lineTo(b[0] - 16 * DPR * Math.cos(ang - 0.4), b[1] - 16 * DPR * Math.sin(ang - 0.4));
+  ctx.lineTo(b[0] - 16 * DPR * Math.cos(ang + 0.4), b[1] - 16 * DPR * Math.sin(ang + 0.4)); ctx.fill();
+  ctx.font = `${14 * DPR}px Ubuntu, system-ui, sans-serif`;
+  ctx.fillText(testo, b[0] + 10 * DPR, b[1] - 10 * DPR);
+  ctx.globalAlpha = 1;
+}
+
+// ======================================================================= ciclo principale
+let prec = performance.now();
+function ciclo(ora) {
+  const dt = Math.min(0.1, (ora - prec) / 1000); prec = ora;
+  if (cam.giraAuto && !trascina) cam.yaw += dt * 0.035;
+  aggiornaCamera();
+  if (st.gioca) {
+    st.t += dt * ANNO / st.secPerAnno;
+    if (st.t > T1) {
+      if (QUIETO) ricomincia(); else { st.t = T1; st.gioca = false; document.getElementById("b_play").textContent = "Riparti"; st.dipolo = true; segnaDipolo(); }
+    }
+    avanzaFino(st.t, true);
+  }
+  if (mappaSporca && ora - ultimoTex > 250) { aggiornaTexture(); ultimoTex = ora; mappaSporca = false; }
+  disegnaGL(ora);
+  ctx.clearRect(0, 0, W, H);
+  disegnaPunti();
+  disegnaGocce(ora);
+  disegnaGalassie();
+  if (st.dipolo) {
+    if (INFO.dipolo_pubblicato) freccia(INFO.dipolo_pubblicato.ra, INFO.dipolo_pubblicato.dec, "#fbbf24", "dipolo di Auger (tutti i dati, 6,5 %)", false);
+    if (INFO.dipolo && INFO.dipolo.ra !== null) freccia(INFO.dipolo.ra, INFO.dipolo.dec, "#e2e8f0",
+      `questi dati (10 %): ${(INFO.dipolo.d * 100).toFixed(1).replace(".", ",")} ± ${(INFO.dipolo.err * 100).toFixed(1).replace(".", ",")} %`, true);
+  }
+  const d = new Date(st.t * 1000);
+  document.getElementById("anno").textContent = d.getUTCFullYear();
+  document.getElementById("mese").textContent = MESI[d.getUTCMonth()];
+  for (let k = 0; k < 4; k++) document.getElementById("n" + k).textContent = st.conti[k].toLocaleString("it-IT");
+  document.getElementById("avanz").style.width = (100 * (st.t - T0) / (T1 - T0)).toFixed(2) + "%";
+  requestAnimationFrame(ciclo);
+}
+
+// ======================================================================= comandi
+let trascina = false, ux = 0, uy = 0;
+cv.addEventListener("pointerdown", e => { trascina = true; ux = e.clientX; uy = e.clientY; cv.classList.add("trascina"); cv.setPointerCapture(e.pointerId); cam.giraAuto = false; });
+cv.addEventListener("pointerup", e => { trascina = false; cv.classList.remove("trascina"); });
+cv.addEventListener("pointermove", e => {
+  if (trascina) {
+    cam.yaw -= (e.clientX - ux) * 0.005; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + (e.clientY - uy) * 0.005));
+    ux = e.clientX; uy = e.clientY;
+  } else schedaGalassia(e.clientX * DPR, e.clientY * DPR, e.clientX, e.clientY);
+});
+cv.addEventListener("dblclick", () => { cam.giraAuto = !cam.giraAuto; });
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(1.35, Math.min(8, cam.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+addEventListener("keydown", e => {
+  if (QUIETO) return;
+  // regola dei programmi 3D: le frecce servono a SPOSTARSI (avanti/indietro, sinistra/destra)
+  if (e.key === "ArrowUp") cam.dist = Math.max(1.35, cam.dist * 0.94);
+  else if (e.key === "ArrowDown") cam.dist = Math.min(8, cam.dist / 0.94);
+  else if (e.key === "ArrowLeft") { cam.yaw += 0.06; cam.giraAuto = false; }
+  else if (e.key === "ArrowRight") { cam.yaw -= 0.06; cam.giraAuto = false; }
+  else if (e.key === " ") { premiPlay(); e.preventDefault(); }
+  else if (e.key === "h" || e.key === "H") pannelli(!st.pannelli);
+  else return;
+});
+function schedaGalassia(x, y, cx, cy) {
+  const el = document.getElementById("scheda");
+  let trovata = null;
+  for (const g of INFO.galassie) {
+    const p = mondo(g.ra, g.dec); if (!visibile(p)) continue;
+    const q = proietta(p); if (q && Math.hypot(q[0] - x, q[1] - y) < 14 * DPR) { trovata = g; break; }
+  }
+  if (!trovata) { el.style.display = "none"; return; }
+  const dist = trovata.dist >= 100 ? `${(trovata.dist * 3.26 / 1000).toFixed(1).replace(".", ",")} miliardi di anni luce`
+                                   : `${Math.round(trovata.dist * 3.26)} milioni di anni luce`;
+  el.innerHTML = `<b>${trovata.nome}</b> – ${trovata.testo}<br>distanza: ${dist}<br><span style="color:#94a3b8">RA ${trovata.ra.toFixed(1)}°, Dec ${trovata.dec.toFixed(1)}°</span>`;
+  el.style.display = "block"; el.style.left = (cx + 16) + "px"; el.style.top = (cy + 12) + "px";
+}
+function premiPlay() {
+  if (st.t >= T1) ricomincia();
+  st.gioca = !st.gioca;
+  document.getElementById("b_play").textContent = st.gioca ? "Pausa" : "Riparti";
+  if (audio && audio.state === "suspended") audio.resume();
+}
+function segnaDipolo() { document.getElementById("b_dipolo").classList.toggle("attivo", st.dipolo); }
+function pannelli(v) {
+  st.pannelli = v;
+  for (const id of ["conti", "info", "data"]) document.getElementById(id).classList.toggle("nascosto", !v);
+  document.getElementById("b_pannelli").classList.toggle("attivo", !v);
+}
+document.getElementById("b_play").onclick = premiPlay;
+document.getElementById("b_inizio").onclick = () => { ricomincia(); st.gioca = true; document.getElementById("b_play").textContent = "Pausa"; };
+document.getElementById("b_fine").onclick = () => { ricomincia(T1); st.gioca = false; st.dipolo = true; segnaDipolo(); document.getElementById("b_play").textContent = "Riparti"; aggiornaTexture(); };
+document.getElementById("s_vel").onchange = e => { st.secPerAnno = +e.target.value; };
+document.getElementById("c_auger").onchange = e => { st.mostra[0] = e.target.checked; };
+document.getElementById("c_nu").onchange = e => { st.mostra[2] = e.target.checked; };
+document.getElementById("c_mappa").onchange = e => { st.mappa = e.target.checked; };
+document.getElementById("c_nomi").onchange = e => { st.nomi = e.target.checked; };
+document.getElementById("c_suono").onchange = e => {
+  if (e.target.checked) { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); }
+  else if (audio) audio.suspend();
+};
+document.getElementById("b_dipolo").onclick = () => { st.dipolo = !st.dipolo; segnaDipolo(); };
+document.getElementById("b_pannelli").onclick = () => pannelli(!st.pannelli);
+document.getElementById("linea").onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const t = T0 + (T1 - T0) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  ricomincia(t); aggiornaTexture();
+};
+
+// testi dei risultati
+(function () {
+  const r = [];
+  const f = x => String(x).replace(".", ",");
+  if (INFO.dipolo && INFO.dipolo.d !== null)
+    r.push(`<p class="risultato">Dipolo dei raggi cosmici sopra ${f(INFO.dipolo.soglia)} EeV (${INFO.dipolo.N.toLocaleString("it-IT")} particelle, il 10 % pubblico): ` +
+           `${f((INFO.dipolo.d * 100).toFixed(1))} ± ${f((INFO.dipolo.err * 100).toFixed(1))} %. Con tutti i dati Auger ha misurato 6,5 % (oltre 5 sigma), ` +
+           `da una direzione a 125° dal centro della Galassia: vengono da fuori della Via Lattea.</p>`);
+  if (INFO.cena) r.push(`<p class="risultato">Attorno a Centaurus A (27°): ${INFO.cena.oss} dei ${INFO.cena.N} raggi cosmici più energetici, ` +
+                        `contro ${f(INFO.cena.att)} attesi se arrivassero a caso.</p>`);
+  const n = (INFO.sorgenti || []).find(s => s.nome === "NGC 1068");
+  if (n) r.push(`<p class="risultato">Da NGC 1068 arrivano circa ${Math.round(n.ns)} neutrini in più del fondo (IceCube nel 2020: 50).</p>`);
+  document.getElementById("risultati").innerHTML = r.join("");
+  document.getElementById("fonti").innerHTML = "Dati aperti: " + INFO.fonti.join(" · ") + `<br>Pagina creata il ${INFO.creato}.`;
+})();
+
+if (QUIETO) { pannelli(false); document.getElementById("comandi").classList.add("nascosto"); document.getElementById("linea").classList.add("nascosto"); st.secPerAnno = 15; }
+if (MODO === "salvaschermo") { document.body.style.cursor = "none"; cv.style.cursor = "none"; }
+aggiornaCamera();
+aggiornaTexture();
+requestAnimationFrame(ciclo);
+window.PIOGGIA = { st, cam, ricomincia, avanzaFino, aggiornaTexture, mondo, T0, T1, N_EV };     // per le prove automatiche
+</script>
+</body>
+</html>
