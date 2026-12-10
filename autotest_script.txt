@@ -1,0 +1,79 @@
+=== AUTOTEST Messaggeri dal cosmo 1.0 – 07/12/2026 13:28:33
+Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1
+--- 1. Calcoli (dati simulati)
+  OK  esposizione di Sommers (theta < 60: nulla sopra +24,8 gradi)
+  OK  dipolo simulato 10 % verso (100, -24) ritrovato – d = 9.1 ± 1.5 %, verso 96/-30, 6.0 sigma
+  OK  cielo isotropo: dipolo compatibile con zero – d = 2.16 %, 0.0 sigma
+  OK  Rayleigh: fase e ampiezza
+  OK  sorgente simulata di 60 neutrini ritrovata – ns = 63.1, TS = 96.5
+  OK  nessuna sorgente dove non c'e' – ns = 7.8, TS = 2.6
+  OK  coordinate galattiche del centro galattico – l = 0.00, b = 0.00
+--- 2. Finestra e dati veri
+   · carico i dati da /home/edo/Scrivania/Astronomia/Messaggeri…
+   · Auger SD750: 54481 eventi
+   · Auger Inclined: 2355 eventi
+   · Auger SD1500: 22751 eventi
+   · catalogo Auger: 109 eventi da 46 a 166 EeV
+   · IceCube: 1134450 tracce in 10 stagioni (doppioni tolti: 0)
+   · IceCat-1: 348 allarmi
+   · dipolo di Auger sopra 8 EeV…
+   · mappa dell'eccesso (cerchi di 45 gradi)…
+   · spettro di energia…
+   · Centaurus A (catalogo degli eventi piu' energetici)…
+   · neutrini: verosimiglianza alle sorgenti note…
+   · calcoli finiti in 18.6 s
+   · neutrini: mappa attorno a NGC 1068…
+   · pronto: Auger SD750: 54481 eventi; Auger Inclined: 2355 eventi; Auger SD1500: 22751 eventi; catalogo Auger: 109 eventi; IceCube 10 anni: 1134450 tracce; IceCat-1: 348 allarmi
+  OK  esposizione di Sommers (theta < 60: nulla sopra +24,8 gradi)
+  OK  dipolo simulato 10 % verso (100, -24) ritrovato – d = 9.1 ± 1.5 %, verso 96/-30, 6.0 sigma
+  OK  cielo isotropo: dipolo compatibile con zero – d = 2.16 %, 0.0 sigma
+  OK  Rayleigh: fase e ampiezza
+  OK  sorgente simulata di 60 neutrini ritrovata – ns = 63.1, TS = 96.5
+  OK  nessuna sorgente dove non c'e' – ns = 7.8, TS = 2.6
+  OK  coordinate galattiche del centro galattico – l = 0.00, b = 0.00
+  OK  dati veri: dipolo Auger sopra 8 EeV calcolato – 3.3 ± 3.3 % verso 135/17
+  OK  dati veri: dipolo entro 2,5 sigma dal valore pubblicato (6,5 %)
+  OK  dati veri: caviglia dello spettro tra 3,5 e 7 EeV – 5.83 EeV
+  OK  dati veri: eventi del catalogo vicino a Cen A sopra l'atteso – 16 contro 10.2
+  OK  dati veri: 1 134 450 tracce IceCube (come nel rilascio) – 1134450
+  OK  dati veri: eccesso di neutrini da NGC 1068 (TS > 4) – ns = 52.0, TS = 18.2
+Dipolo di Auger sopra 8 EeV (3122 eventi del 10 %: 2465 verticali + 657 inclinati): ampiezza 3.3 ± 3.3 %, verso RA 135°, Dec 17° (± 63°), non significativo con il solo 10 % dei dati. Pubblicato con tutti i dati: 6,5 % verso RA 100°, Dec −24° (5,2 sigma).
+Spettro: caviglia a 5.8 ± 0.4 EeV (pubblicato 5,0), pendenza 3.15 sotto e 2.34 sopra (pubblicato 3,29 e 2,51), taglio verso 26 EeV (energia di dimezzamento; pubblicata 23).
+Centaurus A: 16 dei 109 eventi più energetici (≥ 46 EeV) entro 27°, ne aspetteremmo 10.2 se il cielo fosse uniforme (1.7 sigma, senza contare i tentativi).
+Neutrini da NGC 1068: ns = 52.0, TS = 18.2 (circa 4.3 sigma locali, solo direzioni); IceCube 2020: ns = 50.4
+Neutrini da TXS 0506+056: ns = 16.5, TS = 1.9 (circa 1.4 sigma locali, solo direzioni); IceCube 2020: ns = 12.3
+Neutrini da PKS 1424+240: ns = 38.7, TS = 8.9 (circa 3.0 sigma locali, solo direzioni); IceCube 2020: ns = 41.5
+Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo direzioni); IceCube 2020: ns = 29.7
+   · dipolo sopra 32 EeV…
+   · dipolo sopra 32 EeV calcolato
+   · dipolo sopra 16 EeV…
+   · dipolo sopra 16 EeV calcolato
+   · dipolo sopra 8 EeV…
+   · dipolo sopra 8 EeV calcolato
+   · dipolo sopra 4 EeV…
+   · dipolo sopra 4 EeV calcolato
+   · dipolo sopra 8 EeV…
+   · dipolo sopra 8 EeV calcolato
+   · neutrini: mappa attorno a TXS 0506+056…
+   · mappa dei neutrini attorno a TXS 0506+056 pronta
+   · neutrini: mappa attorno a NGC 1068…
+   · mappa dei neutrini attorno a NGC 1068 pronta
+   · scheda salvata: 8 file in 2026-12-07_1331
+   · pioggia pronta: 23296 particelle in pioggia.html
+--- 3. Controllo della finestra (libreria comune)
+  scala 100 %: finestra 2704×1456 pixel, riga 49 px, dpi grafici 250
+  scala 150 %: finestra 2704×1456 pixel, riga 73 px, dpi grafici 372
+  scala 200 %: finestra 2704×1456 pixel, riga 96 px, dpi grafici 490
+  1799 controlli della finestra, 0 problemi
+--- RIASSUNTO
+  OK   calcoli su dati simulati  – 7/7
+  OK   dati caricati  – Auger SD750: 54481 eventi; Auger Inclined: 2355 eventi; Auger SD1500: 22751 eventi; catalogo Auger: 109 eventi; IceCube 10 anni: 1134450 tracce; IceCat-1: 348 allarmi
+  OK   calcoli sui dati veri  – 13/13
+  OK   tutti i grafici disegnati
+  OK   cambio della soglia del dipolo  – 4 EeV
+  OK   mappa dei neutrini attorno a TXS 0506+056
+  OK   scheda PDF + PNG + CSV  – 886 kB
+  OK   pagina «La pioggia dal cosmo»  – 774 kB
+  OK   finestra  – 1799 controlli, 0 problemi
+  OK   nessun errore nella finestra
+10/10 – AUTOTEST SUPERATO
