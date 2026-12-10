@@ -31,7 +31,9 @@ from pathlib import Path
 
 import numpy as np
 
-VERSIONE = "1.0"
+import motore_neutrini as mn
+
+VERSIONE = "1.1"
 FIRMA = "© 2026 Edoardo Battistel"
 DATI = Path.home() / "Scrivania" / "Astronomia" / "Messaggeri"
 RISULTATI = Path.home() / "Scrivania" / "Astronomia" / "Messaggeri" / "Risultati"
@@ -59,7 +61,7 @@ GALASSIE = [
     ("NGC 253", 11.8880, -25.2884, 3.5, "starburst", "galassia dello Scultore, formazione stellare"),
     ("M 82", 148.9685, 69.6797, 3.6, "starburst", "galassia Sigaro"),
     ("NGC 1068", 40.6696, -0.0133, 14.4, "Seyfert", "neutrini: eccesso di IceCube"),
-    ("TXS 0506+056", 77.3582, 5.6932, 1750.0, "blazar", "neutrino IceCube-170922A"),
+    ("TXS 0506+056", 77.3582, 5.6932, 1165.0, "blazar", "neutrino IceCube-170922A"),
     ("NGC 4945", 196.3645, -49.4682, 3.7, "starburst", "vicino a Cen A nel cielo"),
     ("M 83", 204.2538, -29.8658, 4.7, "starburst", "galassia Girandola del Sud"),
     ("Fornax A", 50.6738, -37.2083, 20.0, "AGN", "radiogalassia"),
@@ -67,6 +69,40 @@ GALASSIE = [
     ("GB6 J1542+6129", 235.7372, 61.4987, 500.0, "blazar", "eccesso IceCube 10 anni"),
     ("NGC 4151", 182.6357, 39.4057, 15.8, "Seyfert", "Seyfert vicina"),
 ]
+# Universo vicino per «Il viaggio verso le sorgenti» (RA, Dec J2000; distanze in Mpc, valori arrotondati della letteratura)
+UNIVERSO = [
+    ("Grande Nube di Magellano", 80.894, -69.756, 0.050, "nana", "galassia satellite della Via Lattea"),
+    ("Piccola Nube di Magellano", 13.187, -72.829, 0.062, "nana", "galassia satellite della Via Lattea"),
+    ("Andromeda (M 31)", 10.685, 41.269, 0.78, "spirale", "la grande spirale più vicina"),
+    ("M 33", 23.462, 30.660, 0.86, "spirale", "galassia del Triangolo"),
+    ("IC 342", 56.702, 68.096, 3.3, "spirale", "nascosta dietro la Via Lattea"),
+    ("NGC 253", 11.888, -25.288, 3.5, "starburst", "galassia dello Scultore: stelle nuove a ritmo furioso"),
+    ("M 81", 148.888, 69.065, 3.6, "spirale", "galassia di Bode"),
+    ("M 82", 148.969, 69.680, 3.6, "starburst", "galassia Sigaro: vento di supernove"),
+    ("NGC 4945", 196.365, -49.468, 3.7, "starburst", "starburst con nucleo attivo"),
+    ("Cen A", 201.365, -43.019, 3.8, "AGN", "radiogalassia più vicina: getti lunghi un milione di anni luce"),
+    ("Circinus", 213.291, -65.339, 4.2, "Seyfert", "galassia attiva vicina, dietro la Via Lattea"),
+    ("M 83", 204.254, -29.866, 4.7, "starburst", "galassia Girandola del Sud"),
+    ("M 101", 210.802, 54.349, 6.9, "spirale", "galassia Girandola"),
+    ("NGC 6946", 308.718, 60.154, 7.7, "starburst", "galassia Fuochi d'artificio"),
+    ("M 51", 202.470, 47.195, 8.6, "spirale", "galassia Vortice"),
+    ("M 104", 189.998, -11.623, 9.6, "spirale", "galassia Sombrero"),
+    ("NGC 1068", 40.670, -0.013, 14.4, "Seyfert", "neutrini: l'eccesso più forte di IceCube"),
+    ("NGC 4151", 182.636, 39.406, 15.8, "Seyfert", "galassia attiva, indizio di neutrini"),
+    ("M 87", 187.706, 12.391, 16.5, "AGN", "centro dell'ammasso della Vergine; il suo buco nero è stato fotografato"),
+    ("Ammasso della Fornace", 54.621, -35.450, 19.0, "ammasso", "centinaia di galassie"),
+    ("Fornax A", 50.674, -37.208, 20.0, "AGN", "radiogalassia"),
+    ("Ammasso del Centauro", 192.205, -41.311, 45.0, "ammasso", "verso il Grande Attrattore"),
+    ("Ammasso dell'Idra", 159.180, -27.530, 50.0, "ammasso", ""),
+    ("Ammasso della Norma", 243.600, -60.900, 68.0, "ammasso", "cuore del Grande Attrattore"),
+    ("Ammasso di Perseo", 49.951, 41.512, 75.0, "ammasso", "NGC 1275 al centro"),
+    ("Arp 220", 233.738, 23.503, 77.0, "starburst", "due galassie che si fondono"),
+    ("Ammasso della Chioma", 194.899, 27.959, 100.0, "ammasso", "migliaia di galassie"),
+    ("Mrk 421", 166.114, 38.209, 134.0, "blazar", "blazar visto in raggi gamma TeV"),
+    ("Mrk 501", 253.468, 39.760, 150.0, "blazar", "blazar visto in raggi gamma TeV"),
+    ("TXS 0506+056", 77.358, 5.693, 1165.0, "blazar", "il blazar del neutrino IceCube-170922A"),   # distanza percorsa dalla luce (z = 0,3365)
+]
+
 SORGENTI_NU = ["NGC 1068", "TXS 0506+056", "PKS 1424+240", "GB6 J1542+6129", "NGC 4151", "M 87", "Cen A", "NGC 253"]
 # IceCube PRL 124, 051103 (2020), tabella delle sorgenti (ns adattato, p locale)
 ICECUBE_2020 = {"NGC 1068": (50.4, "2.9 sigma post-trial (4.2 locale)"), "TXS 0506+056": (12.3, "3.6 locale"),
@@ -131,6 +167,8 @@ class Dati:
         self.icecat = None
         self.fonti_mancanti = []
         self.cartella = None
+        self.risposta = None     # aree efficaci e matrici di energia di IceCube (motore_neutrini)
+        self.fondo = None
 
     def riassunto(self):
         r = []
@@ -244,7 +282,8 @@ def carica_tutto(cartella=None, avvisa=print, rete=True):
     p = c / "auger" / "catalogo" / "auger_catalogHybrid.csv"
     if p.exists():
         righe = _leggi_csv_testo(p.read_text("utf-8", "replace"))
-        d.ibridi = {k: np.array([_num(r[k]) for r in righe]) for k in ("utctime", "energy", "xmax")}
+        d.ibridi = {k: np.array([_num(r[k]) for r in righe]) for k in ("utctime", "energy", "xmax", "dxmax")}
+        d.ibridi["id"] = np.array([r["id"] for r in righe])
     # ---------- IceCube 10 anni
     ev = sorted((c / "icecube_10anni" / "events").glob("*.csv"))
     if ev:
@@ -668,8 +707,41 @@ def calcola_tutto(d, avvisa=print, soglia=8.0, con_mappa_nu=True):
             avvisa("neutrini: mappa attorno a NGC 1068…")
             g = next(x for x in GALASSIE if x[0] == "NGC 1068")
             ris["mappa_nu"] = mappa_neutrini(d, g[1], g[2])
+        risposta_neutrini(d, avvisa)
+        if d.risposta is not None:
+            ris["nu_energia"] = mn.sorgenti_con_energia(d.risposta, d.fondo, d.icecube, GALASSIE, SORGENTI_NU, avvisa)
     avvisa(f"calcoli finiti in {time.time() - t0:.1f} s")
     return ris
+
+
+def risposta_neutrini(d, avvisa=print):
+    """Carica (una volta) aree efficaci e matrici di energia; senza le matrici resta la verosimiglianza delle sole direzioni."""
+    if d.risposta is not None or d.icecube is None:
+        return d.risposta
+    c = Path(d.cartella) / "icecube_10anni"
+    try:
+        R = mn.carica_risposta(c, avvisa)
+    except Exception as e:  # noqa: BLE001
+        avvisa(f"risposta di IceCube non letta: {e}")
+        return None
+    ok, mancano = mn.risposta_completa(R, d.icecube["nomi_stagioni"])
+    if not ok:
+        avvisa("mancano le matrici di risoluzione IceCube (" + ", ".join(mancano) + "): lancia la prova di rete con --con-smearing")
+        if "matrici di energia IceCube" not in d.fonti_mancanti:
+            d.fonti_mancanti.append("matrici di energia IceCube")
+        return None
+    d.risposta, d.fondo = R, mn.Fondo(d.icecube)
+    return R
+
+
+def scansione_nord(d, avvisa=print, fermo=None):
+    if risposta_neutrini(d, avvisa) is None:
+        return None
+    return mn.scansione_nord(d.risposta, d.fondo, d.icecube, avvisa, fermo=fermo)
+
+
+def nome_vicino(ra, dec, raggio=3.0):
+    return mn.nome_vicino(ra, dec, GALASSIE + [(u[0], u[1], u[2]) for u in UNIVERSO], raggio)
 
 
 def testo_risultati(d, ris, lingua="it"):
@@ -707,6 +779,25 @@ def testo_risultati(d, ris, lingua="it"):
         else:
             r.append(f"Centaurus A: {ca['oss']} of the {ca['N']} highest-energy events (≥ {ca['Emin']:.0f} EeV) within "
                      f"{ca['raggio']:.0f}°, {ca['att']:.1f} expected for isotropy ({ca['sigma']:.1f} sigma pre-trial).")
+    for s in (ris.get("nu_energia") or [])[:5]:
+        g20 = f", IceCube 2020: γ {s['gamma_2020']}" if s.get("gamma_2020") else ""
+        if it:
+            r.append(f"Neutrini con l'energia da {s['nome']}: ns = {s['ns']:.1f}, γ = {s['gamma']:.2f}, TS = {s['TS']:.1f} "
+                     f"(circa {s['sigma']:.1f} sigma locali{g20})")
+        else:
+            r.append(f"Neutrinos with energy from {s['nome']}: n_s = {s['ns']:.1f}, γ = {s['gamma']:.2f}, TS = {s['TS']:.1f} "
+                     f"(≈ {s['sigma']:.1f} sigma local{g20})")
+    sc = ris.get("scansione")
+    if sc and sc["caldi"]:
+        c = sc["caldi"][0]
+        v = nome_vicino(c["ra"], c["dec"])
+        dove = f", a {v[1]:.1f}° da {v[0]}" if v else ""
+        if it:
+            r.append(f"Scansione del cielo Nord: il punto più caldo è a RA {c['ra']:.1f}°, Dec {c['dec']:+.1f}°{dove} "
+                     f"(TS {c['TS']:.1f}, ns {c['ns']:.0f}, γ {c['gamma']:.1f}); IceCube 2020 lo trovò a 0,35° da NGC 1068.")
+        else:
+            r.append(f"Northern sky scan: hottest spot at RA {c['ra']:.1f}°, Dec {c['dec']:+.1f}°{dove} "
+                     f"(TS {c['TS']:.1f}, n_s {c['ns']:.0f}, γ {c['gamma']:.1f}); IceCube 2020 found it 0.35° from NGC 1068.")
     for s in ris.get("sorgenti", [])[:4]:
         if it:
             r.append(f"Neutrini da {s['nome']}: ns = {s['ns']:.1f}, TS = {s['TS']:.1f} (circa {s['sigma']:.1f} sigma locali, "
@@ -770,7 +861,13 @@ def esporta_pagina(d, ris, cartella, soglia_auger=4.0, logE_nord=4.3, logE_sud=5
         dipolo_pubblicato=dict(ra=AUGER_2017["ra"], dec=AUGER_2017["dec"], d=AUGER_2017["d"]),
         cena=dict(oss=ris["cena"]["oss"], att=round(ris["cena"]["att"], 1), N=ris["cena"]["N"]) if ris.get("cena") else None,
         sorgenti=[dict(nome=s["nome"], ns=round(s["ns"], 1), TS=round(s["TS"], 1)) for s in ris.get("sorgenti", [])],
+        nu_energia=[dict(nome=s["nome"], ns=round(s["ns"], 1), TS=round(s["TS"], 1), gamma=round(s["gamma"], 2))
+                    for s in (ris.get("nu_energia") or [])],
+        caldi=[dict(ra=round(c["ra"], 2), dec=round(c["dec"], 2), TS=round(c["TS"], 1), ns=round(c["ns"], 1), gamma=round(c["gamma"], 2))
+               for c in ((ris.get("scansione") or {}).get("caldi") or [])],
         soglie=dict(auger_EeV=soglia_auger, icecube_nord_logE=logE_nord, icecube_sud_logE=logE_sud),
+        catalogo=_catalogo_per_pagine(d), icecat=_icecat_per_pagine(d),
+        universo=[dict(nome=g[0], ra=g[1], dec=g[2], dist=g[3], tipo=g[4], testo=g[5]) for g in UNIVERSO],
         fonti=FONTI, firma=FIRMA,
     )
     js = ("// Messaggeri dal cosmo – dati per «La pioggia dal cosmo» – " + FIRMA + "\n"
@@ -779,6 +876,56 @@ def esporta_pagina(d, ris, cartella, soglia_auger=4.0, logE_nord=4.3, logE_sud=5
     p = cartella / "dati_pioggia.js"
     p.write_text(js, encoding="utf-8")
     return p, len(ev)
+
+
+def _catalogo_per_pagine(d):
+    """Eventi del catalogo Auger con tutto quello che serve allo sciame (Xmax dagli eventi ibridi, se c'è)."""
+    c = d.catalogo
+    if c is None:
+        return []
+    xmax = {}
+    if d.ibridi is not None:
+        for i, x in zip(d.ibridi["id"], d.ibridi["xmax"]):
+            if np.isfinite(x):
+                xmax.setdefault(str(i), []).append(float(x))
+    out = []
+    for k in range(len(c["E"])):
+        if not np.isfinite(c["t"][k]):
+            continue
+        idv = str(c["id"][k])
+        out.append(dict(id=idv, t=int(c["t"][k]), E=float(c["E"][k]), theta=float(c["theta"][k]), phi=float(c["phi"][k]),
+                        ra=float(c["ra"][k]), dec=float(c["dec"][k]), n=int(c["multiplicity"][k]) if np.isfinite(c["multiplicity"][k]) else None,
+                        xmax=round(float(np.mean(xmax[idv])), 1) if idv in xmax else None))
+    out.sort(key=lambda e: -e["E"])
+    return out
+
+
+def _icecat_per_pagine(d):
+    c = d.icecat
+    if c is None:
+        return []
+    out = []
+    for k in range(len(c["ra"])):
+        if not (np.isfinite(c["ra"][k]) and np.isfinite(c["t"][k])):
+            continue
+        out.append(dict(nome=str(c["nome"][k]), t=int(round(c["t"][k])), ra=float(c["ra"][k]), dec=float(c["dec"][k]),
+                        E=float(c["energy"][k]) if np.isfinite(c["energy"][k]) else None,
+                        s=round(float(c["signal"][k]), 3) if np.isfinite(c["signal"][k]) else None, tipo=str(c["tipo"][k])))
+    return out
+
+
+PAGINE = ("pioggia.html", "sciame.html", "viaggio.html")
+
+
+def prepara_pagine(d, ris, cartella, sorgenti):
+    """Scrive dati_pioggia.js e copia le tre pagine (pioggia, sciame, viaggio) accanto. sorgenti: cartella delle pagine."""
+    cartella = Path(cartella)
+    p, n = esporta_pagina(d, ris, cartella)
+    for nome in PAGINE:
+        src = Path(sorgenti) / nome
+        if src.exists():
+            (cartella / nome).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    return cartella / "pioggia.html", n
 
 
 def prepara_pagina(d, ris, cartella, sorgente_html):
@@ -1009,9 +1156,49 @@ def disegna_neutrini(fig, d, ris):
                 ax2.plot(s["pubblicato"][0], yy, "D", color="#b45309", ms=5)
         ax2.set_yticks(y)
         ax2.set_yticklabels(nomi, fontsize="small")
-        ax2.set_xlabel("fitted signal neutrinos n_s")
-        ax2.set_title("Point-source likelihood (no energy term)", fontsize="medium")
+        en = {e["nome"]: e for e in (ris.get("nu_energia") or [])}
+        for yy, s in zip(y, srg):
+            e = en.get(s["nome"])
+            if e:
+                ax2.plot(e["ns"], yy, "o", color="#7c3aed", ms=6)
+                ax2.text(e["ns"] + 1, yy - 0.32, f"with energy: TS {e['TS']:.1f}, γ {e['gamma']:.1f}", fontsize="xx-small", color="#6d28d9")
+        ax2.set_xlabel("n_s  (bars: directions · ● with energy · ◆ IceCube 2020)")
+        ax2.set_title("Point-source likelihood", fontsize="medium")
         ax2.set_xlim(0, max([s["ns"] for s in srg] + [55]) * 1.6)
+
+
+def disegna_cielo_nord(fig, d, ris):
+    sc = ris.get("scansione")
+    if not sc:
+        fig.text(0.5, 0.5, "Northern sky scan not computed yet\n(button «Scansione del cielo Nord»)", ha="center", va="center")
+        return
+    ax = fig.add_subplot(111, projection="mollweide")
+    ax.set_facecolor("#0b1020")
+    for r in sc["righe"]:
+        x = _mollweide_x(r["ra"])
+        o = np.argsort(x)
+        ax.scatter(x[o], np.full(len(o), math.radians(r["dec"])), c=r["TS"][o], s=7, marker="s", cmap="magma",
+                   vmin=0, vmax=max(16.0, max(c["TS"] for c in sc["caldi"]) if sc["caldi"] else 16), linewidths=0)
+    _griglia_mollweide(ax)
+    _piano_galattico(ax, color="#e2e8f0", lw=0.6, alpha=0.6)
+    sm = matplotlib_cm_scalar(max(16.0, max(c["TS"] for c in sc["caldi"]) if sc["caldi"] else 16))
+    fig.colorbar(sm, ax=ax, orientation="horizontal", fraction=0.05, pad=0.08, shrink=0.6).set_label("TS (with energy)", fontsize="small")
+    for k, c in enumerate(sc["caldi"][:5]):
+        ax.plot(_mollweide_x(c["ra"]), math.radians(c["dec"]), "o", ms=12, mfc="none", mec="#22d3ee", mew=1.6)
+        v = nome_vicino(c["ra"], c["dec"])
+        ax.text(_mollweide_x(c["ra"]) + 0.06, math.radians(c["dec"]) + 0.05,
+                f"{k + 1}: TS {c['TS']:.0f}" + (f" ({v[0]})" if v else ""), color="#a5f3fc", fontsize="x-small")
+    for g in GALASSIE:
+        if g[0] in SORGENTI_NU and g[2] > -5:
+            ax.plot(_mollweide_x(g[1]), math.radians(g[2]), "+", color="#86efac", ms=7)
+    ax.set_title(f"IceCube 2008–2018: northern sky scan with energy ({sum(len(r['ra']) for r in sc['righe'])} points)", fontsize="medium")
+
+
+def matplotlib_cm_scalar(vmax):
+    import matplotlib
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    return ScalarMappable(norm=Normalize(0, vmax), cmap=matplotlib.colormaps["magma"])
 
 
 def disegna_cielo(fig, d, ris):
@@ -1065,7 +1252,8 @@ def salva_scheda(d, ris, cartella):
     with matplotlib.rc_context({"font.size": 9}):
         with PdfPages(pdf_p) as pdf:
             for nome, funz in (("sky", disegna_cielo), ("dipole_map", disegna_dipolo), ("dipole_energy", disegna_dipolo_soglie),
-                               ("spectrum", disegna_spettro), ("centaurus_a", disegna_cena), ("neutrinos", disegna_neutrini)):
+                               ("spectrum", disegna_spettro), ("centaurus_a", disegna_cena), ("neutrinos", disegna_neutrini),
+                               ("northern_sky_scan", disegna_cielo_nord)):
                 fig = Figure(figsize=(11.7, 7.2), layout="constrained")
                 FigureCanvasAgg(fig)
                 funz(fig, d, ris)
@@ -1081,9 +1269,9 @@ def salva_scheda(d, ris, cartella):
             testo = "Cosmic messengers – results\n\n" + testo_risultati(d, ris, "en") + "\n\nData:\n" + "\n".join(
                 "• " + f for f in FONTI) + ("\n\nNotes: the Auger open data are 10 % of the events, so the uncertainties are "
                                             "about √10 ≈ 3 times larger than in the published analyses. The neutrino "
-                                            "likelihood uses directions only (no energy term), so it is less sensitive "
-                                            "than the IceCube analysis.")
-            fig.text(0.05, 0.95, testo, va="top", ha="left", fontsize=9, wrap=True, family="DejaVu Sans")
+                                            "likelihood is computed twice: with directions only, and with the reconstructed muon energy "
+                                            "(effective areas and smearing matrices of the release, γ free).")
+            fig.text(0.05, 0.95, testo, va="top", ha="left", fontsize=8.5, wrap=True, family="DejaVu Sans")
             fig.text(0.995, 0.003, f"Messaggeri dal cosmo {VERSIONE} · {FIRMA}", ha="right", va="bottom", fontsize=6,
                      color="#6b7280")
             pdf.savefig(fig)
@@ -1113,6 +1301,12 @@ def salva_csv(d, ris, cartella):
         if ca:
             w.writerow([f"events within {ca['raggio']:.0f} deg of Cen A (N={ca['N']})", ca["oss"], f"expected {ca['att']:.2f}",
                         "", AUGER_CENA_2022["rif"]])
+        for s in ris.get("nu_energia") or []:
+            w.writerow([f"IceCube n_s with energy {s['nome']}", f"{s['ns']:.2f}", f"TS {s['TS']:.2f}, gamma {s['gamma']:.2f}",
+                        f"gamma {s['gamma_2020']}" if s.get("gamma_2020") else "", "PRL 124, 051103 (2020)"])
+        sc = ris.get("scansione")
+        for c in (sc or {}).get("caldi", []):
+            w.writerow(["northern sky hotspot", f"RA {c['ra']:.2f} Dec {c['dec']:.2f}", f"TS {c['TS']:.2f}, n_s {c['ns']:.1f}, gamma {c['gamma']:.2f}", "", ""])
         for s in ris.get("sorgenti", []):
             w.writerow([f"IceCube n_s {s['nome']}", f"{s['ns']:.2f}", f"TS {s['TS']:.2f}",
                         s["pubblicato"][0] if s.get("pubblicato") else "", "PRL 124, 051103 (2020)" if s.get("pubblicato") else ""])
@@ -1203,6 +1397,12 @@ def autotest_motore(d=None, stampa=print):
                   abs(len(d.icecube["ra"]) - 1134450) <= 1, f"{len(d.icecube['ra'])}")
             s = sorgenti_icecube(d, ["NGC 1068"])[0]
             prova("dati veri: eccesso di neutrini da NGC 1068 (TS > 4)", s["TS"] > 4, f"ns = {s['ns']:.1f}, TS = {s['TS']:.1f}")
+            if risposta_neutrini(d, lambda x: None) is not None:
+                e = mn.sorgenti_con_energia(d.risposta, d.fondo, d.icecube, GALASSIE, ["NGC 1068", "TXS 0506+056"], lambda x: None)
+                prova("dati veri, con l'energia: NGC 1068 ns 30–90, γ 2,7–4", 30 < e[0]["ns"] < 90 and 2.7 <= e[0]["gamma"] <= 4.0,
+                      f"ns = {e[0]['ns']:.1f}, γ = {e[0]['gamma']:.2f}, TS = {e[0]['TS']:.1f} (IceCube 2020: 50,4 e 3,2)")
+                prova("dati veri, con l'energia: TXS 0506+056 γ più duro (< 2,8)", e[1]["gamma"] < 2.8,
+                      f"ns = {e[1]['ns']:.1f}, γ = {e[1]['gamma']:.2f} (IceCube 2020: 12,3 e 2,1)")
     return ok, tot
 
 

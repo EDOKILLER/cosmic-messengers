@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il viaggio verso le sorgenti – Messaggeri dal cosmo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #01030a; color: #e5e7eb; font-family: "Ubuntu", "Segoe UI", system-ui, sans-serif; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #cv.trascina { cursor: grabbing; }
+  .pannello { position: absolute; z-index: 2; background: rgba(8,12,28,0.76); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; backdrop-filter: blur(6px); padding: 12px 16px; font-size: 15px; line-height: 1.4; }
+  #barra { top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 96vw; }
+  button, select { font: inherit; font-size: 15px; color: #e5e7eb; background: rgba(30,41,59,0.92); border: 1px solid rgba(148,163,184,0.35); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+  button:hover { background: rgba(51,65,85,0.95); } button.grande { background: #b45309; border-color: #f59e0b; color: #fff; font-weight: 600; }
+  #info { top: 80px; left: 14px; width: 340px; max-height: calc(100vh - 110px); overflow-y: auto; font-size: 14px; }
+  #info h3, #arrivo h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #94a3b8; }
+  #info .num { color: #fde68a; font-weight: 600; } #info p { margin: 6px 0; } .piccolo { color: #94a3b8; font-size: 12.5px; }
+  #arrivo { bottom: 18px; right: 14px; width: 330px; font-size: 13.5px; }
+  #cielino { display: block; width: 100%; height: 300px; margin-top: 6px; border-radius: 10px; background: #050814; }
+  #scheda { position: absolute; z-index: 3; display: none; max-width: 300px; font-size: 14px; pointer-events: none; }
+  #firma { position: absolute; z-index: 2; left: 14px; bottom: 8px; font-size: 12px; color: #64748b; }
+  #avviso { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; font-size: 20px; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="barra" class="pannello">
+  <select id="s_sorgente" title="Sorgente"></select>
+  <select id="s_nucleo" title="Che cosa è il raggio cosmico">
+    <option value="1">protone (Z = 1)</option>
+    <option value="2">elio (Z = 2)</option>
+    <option value="7">azoto (Z = 7)</option>
+    <option value="26">ferro (Z = 26)</option>
+  </select>
+  <select id="s_energia" title="Energia del raggio cosmico">
+    <option value="20">20 EeV</option>
+    <option value="60" selected>60 EeV</option>
+    <option value="120">120 EeV</option>
+  </select>
+  <select id="s_campo" title="Campo magnetico tra le galassie">
+    <option value="0.1">campo tra le galassie 0,1 nG</option>
+    <option value="1" selected>campo tra le galassie 1 nG</option>
+    <option value="10">campo tra le galassie 10 nG</option>
+  </select>
+  <button id="b_parti" class="grande">Parti!</button>
+  <button id="b_nomi">Nomi</button>
+</div>
+<div id="info" class="pannello"></div>
+<div id="arrivo" class="pannello">
+  <h3>Come arrivano sulla Terra</h3>
+  <div id="arrivo_testo"></div>
+  <canvas id="cielino"></canvas>
+</div>
+<div id="scheda" class="pannello"></div>
+<div id="firma">Messaggeri dal cosmo · © 2026 Edoardo Battistel</div>
+<div id="avviso" class="pannello"></div>
+<script src="dati_pioggia.js"></script>
+<script>
+"use strict";
+const RAD = Math.PI / 180;
+const D = (typeof DATI_PIOGGIA !== "undefined") ? DATI_PIOGGIA.info : null;
+if (!D || !D.universo) {
+  const a = document.getElementById("avviso"); a.style.display = "flex";
+  a.textContent = "Mancano i dati (dati_pioggia.js): apri la pagina dal programma «Messaggeri dal cosmo».";
+  throw new Error("dati mancanti");
+}
+const PARAM = new URLSearchParams(location.search);
+const f1 = (x, n = 1) => x.toFixed(n).replace(".", ",");
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+// posizione in Mpc (coordinate equatoriali, x verso RA 0)
+const pos = (ra, dec, d) => [d * Math.cos(dec * RAD) * Math.cos(ra * RAD), d * Math.cos(dec * RAD) * Math.sin(ra * RAD), d * Math.sin(dec * RAD)];
+const anniLuce = mpc => mpc * 3.2616e6;
+const testoLuce = a => a >= 1e9 ? f1(a / 1e9) + " miliardi di anni luce" : a >= 1e6 ? Math.round(a / 1e6) + " milioni di anni luce" : Math.round(a / 1e3) + " mila anni luce";
+const testoAnni = a => a >= 1e9 ? f1(a / 1e9) + " miliardi di anni" : a >= 1e6 ? Math.round(a / 1e6) + " milioni di anni" : Math.round(a / 1e3) + " mila anni";
+function rng(seme) { let s = seme >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * 0.999999)) * Math.cos(2 * Math.PI * r());
+
+const GAL = D.universo.map(g => ({ ...g, p: pos(g.ra, g.dec, g.dist) }));
+const COLORE = { AGN: "#fca5a5", starburst: "#86efac", Seyfert: "#7dd3fc", blazar: "#c4b5fd", spirale: "#e2e8f0", nana: "#cbd5e1", ammasso: "#fde68a" };
+const SORG = ["Cen A", "M 87", "NGC 1068", "NGC 253", "M 82", "NGC 4151", "Fornax A", "TXS 0506+056"];
+// stelle di sfondo
+const STELLE = []; (function () { const r = rng(9); for (let k = 0; k < 1400; k++) { const z = 2 * r() - 1, a = 2 * Math.PI * r(); STELLE.push([Math.sqrt(1 - z * z) * Math.cos(a), Math.sqrt(1 - z * z) * Math.sin(a), z, r()]); } })();
+// polo nord galattico (per disegnare la Via Lattea al centro)
+const NGP = norm(pos(192.859, 27.128, 1));
+
+// ======================================================================= telecamera con zoom logaritmico
+const cam = { yaw: 0.6, pitch: 0.35, logDist: Math.log(30), centro: [0, 0, 0], fov: 45, giraAuto: true };
+let base, W = 0, H = 0, DPR = 1, SC = 1;
+function aggiornaCamera() {
+  const d = Math.exp(cam.logDist), cp = Math.cos(cam.pitch);
+  const dir = [cp * Math.cos(cam.yaw), cp * Math.sin(cam.yaw), Math.sin(cam.pitch)];
+  const p = add(cam.centro, dir, d);
+  const av = norm([-dir[0], -dir[1], -dir[2]]), de = norm(cross(av, [0, 0, 1]));
+  base = { pos: p, av, de, su: cross(de, av), d };
+}
+function P(p) {
+  const r = [p[0] - base.pos[0], p[1] - base.pos[1], p[2] - base.pos[2]];
+  const z = dot(r, base.av); if (z <= base.d * 0.01) return null;
+  const f = SC / z; return [W / 2 + dot(r, base.de) * f, H / 2 - dot(r, base.su) * f, z];
+}
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+function ridimensiona() { DPR = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * DPR; H = cv.height = innerHeight * DPR; SC = H / 2 / Math.tan(cam.fov / 2 * RAD); }
+addEventListener("resize", ridimensiona); ridimensiona();
+
+// ======================================================================= fisica della deviazione (stime di ordine di grandezza)
+// extragalattica (campo casuale, coerenza 1 Mpc): θ_rms ≈ 0,8° · Z · (B/nG) · (D/10 Mpc)^½ · (100 EeV/E)   (Waxman & Miralda-Escudé 1996)
+// galattica: spostamento coerente ≈ 4° · Z · (60 EeV/E) più una parte casuale di metà ampiezza (modelli del campo della Via Lattea)
+function deviazioni(src, Z, E, B) {
+  const theta_eg = 0.8 * Z * B * Math.sqrt(src.dist / 10) * (100 / E);
+  const shift = 4 * Z * (60 / E);
+  const ritardo = src.dist * 3.2616e6 * Math.pow(theta_eg * RAD, 2) / 4;   // anni (D θ² / 4c)
+  return { theta_eg, shift, ritardo };
+}
+// sopravvivenza approssimata (protoni): lunghezza di attenuazione ~ 1000 Mpc a 20 EeV, ~ 150 Mpc a 60 EeV, ~ 40 Mpc a 120 EeV
+const attenuazione = E => E <= 20 ? 1000 : E <= 60 ? 1000 * Math.pow(150 / 1000, (Math.log(E / 20)) / Math.log(3)) : 150 * Math.pow(40 / 150, Math.log(E / 60) / Math.log(2));
+
+// ======================================================================= stato del viaggio
+const st = { src: null, Z: 1, E: 60, B: 1, t: 0, in_viaggio: false, nomi: true, cr: [], dev: null, nuvola: [] };
+function preparaViaggio() {
+  const src = GAL.find(g => g.nome === document.getElementById("s_sorgente").value) || GAL.find(g => g.nome === "Cen A");
+  st.src = src; st.Z = +document.getElementById("s_nucleo").value; st.E = +document.getElementById("s_energia").value; st.B = +document.getElementById("s_campo").value;
+  st.dev = deviazioni(src, st.Z, st.E, st.B);
+  // cammino del raggio cosmico: passeggiata casuale con passi di 1 Mpc (deviazioni vere, quindi spesso quasi dritto)
+  const r = rng(Math.round(src.dist * 1000) + st.Z * 7 + st.E);
+  const verso = norm([-src.p[0], -src.p[1], -src.p[2]]);
+  const passi = Math.max(20, Math.min(400, Math.round(src.dist)));
+  const dth = st.dev.theta_eg * RAD / Math.sqrt(passi);
+  let v = verso.slice(), p = src.p.slice(), L = src.dist / passi;
+  const cammino = [p.slice()];
+  for (let k = 0; k < passi; k++) {
+    const e1 = norm(cross(v, [0, 0, 1])), e2 = cross(v, e1);
+    v = norm(add(add(v, e1, gauss(r) * dth), e2, gauss(r) * dth));
+    p = add(p, v, L); cammino.push(p.slice());
+  }
+  // correzione: il cammino finisce sulla Terra (la deviazione vera è nell'angolo di arrivo, non nel punto)
+  const errore = add([0, 0, 0], p, -1);
+  for (let k = 0; k < cammino.length; k++) cammino[k] = add(cammino[k], errore, k / (cammino.length - 1));
+  st.cr = cammino;
+  // nuvola di 300 direzioni d'arrivo (gradi dal centro della sorgente) per il cielo piccolo
+  st.nuvola = [];
+  const rr = rng(1234 + st.Z);
+  const ang = rr() * 2 * Math.PI;
+  for (let k = 0; k < 300; k++) {
+    const sx = gauss(rr) * st.dev.theta_eg / Math.SQRT2 + gauss(rr) * st.dev.shift * 0.35 + Math.cos(ang) * st.dev.shift;
+    const sy = gauss(rr) * st.dev.theta_eg / Math.SQRT2 + gauss(rr) * st.dev.shift * 0.35 + Math.sin(ang) * st.dev.shift;
+    st.nuvola.push([sx, sy]);
+  }
+  st.t = 0; st.in_viaggio = true;
+  cam.centro = [src.p[0] * 0.5, src.p[1] * 0.5, src.p[2] * 0.5];
+  cam.logDist = Math.log(Math.max(2, src.dist * 1.25));
+  scriviInfo(); scriviArrivo();
+}
+
+function scriviInfo() {
+  const s = st.src, dv = st.dev;
+  const viaggio = anniLuce(s.dist);
+  const sopravvive = Math.exp(-s.dist / attenuazione(st.E));
+  const nuc = { 1: "protone", 2: "nucleo di elio", 7: "nucleo di azoto", 26: "nucleo di ferro" }[st.Z];
+  const lontano = s.dist > 300;
+  document.getElementById("info").innerHTML = `
+  <h3>${s.nome}</h3>${s.nome === "TXS 0506+056" ? '<p class="piccolo">A questa distanza conta l\'espansione dell\'universo: 1165 Mpc è la strada fatta dalla luce in 3,8 miliardi di anni (redshift 0,34).</p>' : ""}
+  <p>${s.testo || ""}${s.testo ? "<br>" : ""}distanza <span class="num">${s.dist >= 1 ? f1(s.dist) + " Mpc" : Math.round(s.dist * 1000) + " kpc"}</span> =
+  <span class="num">${testoLuce(viaggio)}</span></p>
+  <p><b style="color:#67e8f9">Neutrino</b> – niente lo devia: arriva dritto, dopo <span class="num">${testoAnni(viaggio)}</span>, dalla direzione esatta della sorgente.</p>
+  <p><b style="color:#fbbf24">Raggio cosmico</b> (${nuc}, ${st.E} EeV) – è carico: i campi magnetici lo curvano.
+  ${lontano ? "" : `Tra le galassie (${f1(st.B, st.B < 1 ? 1 : 0)} nG) si sposta in media di ${gradi(dv.theta_eg)},
+  nella Via Lattea di circa ${gradi(dv.shift)}${dv.shift > 60 ? " – la direzione d'origine è persa" : ""}.
+  Arriva in ritardo di <span class="num">${dv.ritardo < 1 ? "meno di un anno" : testoAnni(dv.ritardo)}</span> rispetto al neutrino.`}</p>
+  ${lontano ? `<p style="color:#fca5a5">A ${st.E} EeV un raggio cosmico non arriva da così lontano: urta i fotoni del fondo cosmico a microonde e perde energia (effetto GZK). Da ${s.nome} arrivano solo luce e neutrini.</p>`
+            : `<p>Lungo il viaggio, a ${st.E} EeV ne sopravvive circa il <span class="num">${Math.round(sopravvive * 100)} %</span> senza perdere troppa energia (urti con i fotoni del fondo cosmico).</p>`}
+  <p class="piccolo">Distanze vere (valori arrotondati della letteratura). Deviazioni: stime di ordine di grandezza (Waxman & Miralda-Escudé 1996 per il campo tra le galassie, modelli del campo della Via Lattea), non una simulazione completa.
+  Il cielo piccolo mostra dove arriverebbero 300 raggi cosmici dalla stessa sorgente.</p>`;
+}
+const gradi = x => x > 90 ? '<span class="num">oltre 90°</span>' : `<span class="num">${f1(x, x < 1 ? 2 : 1)}°</span>`;
+function scriviArrivo() {
+  const dv = st.dev;
+  const r95 = Math.hypot(dv.theta_eg, dv.shift);
+  document.getElementById("arrivo_testo").innerHTML = st.src.dist > 300
+    ? "Croce azzurra = neutrini (dritti). Da questa distanza non arrivano raggi cosmici di energia estrema."
+    : `Croce azzurra = neutrini (dritti). Punti gialli = raggi cosmici dalla stessa sorgente: spostati in media di <b>${r95 > 90 ? "oltre 90°" : f1(r95, r95 < 1 ? 2 : 1) + "°"}</b>. Il cerchio tratteggiato è largo 27° come quello di Auger attorno a Cen A.`;
+}
+
+// ======================================================================= disegno
+function disegnaStelle() {
+  ctx.fillStyle = "#01030a"; ctx.fillRect(0, 0, W, H);
+  for (const s of STELLE) {
+    const r = [s[0] * 1e6, s[1] * 1e6, s[2] * 1e6];
+    const z = dot(r, base.av); if (z <= 0) continue;
+    const f = SC / z; const x = W / 2 + dot(r, base.de) * f, y = H / 2 - dot(r, base.su) * f;
+    ctx.fillStyle = `rgba(226,232,240,${0.25 + 0.5 * s[3]})`; ctx.fillRect(x, y, DPR * (0.8 + s[3]), DPR * (0.8 + s[3]));
+  }
+}
+function disegnaViaLattea() {
+  // disco di 30 kpc di diametro (0,03 Mpc): si vede solo da vicino, poi diventa un punto con il nome
+  const e1 = norm(cross(NGP, [0, 0, 1])), e2 = cross(NGP, e1);
+  const R = 0.015;
+  const c = P([0, 0, 0]); if (!c) return;
+  const scala = SC / c[2] * R;
+  if (scala > 6 * DPR) {
+    ctx.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 900; k++) {
+      const braccio = k % 2, t = (k / 900) * 3.2;
+      const rr = R * (0.15 + 0.85 * t / 3.2);
+      const a = t * 2.3 + braccio * Math.PI;
+      const jit = ((k * 7919) % 100) / 100 - 0.5;
+      const p = add(add([0, 0, 0], e1, Math.cos(a + jit * 0.4) * rr), e2, Math.sin(a + jit * 0.4) * rr);
+      const q = P(p); if (!q) continue;
+      ctx.fillStyle = `rgba(147,197,253,${0.18 + 0.2 * (1 - t / 3.2)})`; ctx.fillRect(q[0], q[1], 1.6 * DPR, 1.6 * DPR);
+    }
+    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], scala * 0.35);
+    g.addColorStop(0, "rgba(253,230,138,0.9)"); g.addColorStop(1, "rgba(253,230,138,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c[0], c[1], scala * 0.35, 0, 6.3); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(c[0], c[1], 3.5 * DPR, 0, 6.3); ctx.fill();
+  ctx.font = `${14 * DPR}px Ubuntu, sans-serif`; ctx.fillText("Via Lattea (noi)", c[0] + 8 * DPR, c[1] - 6 * DPR);
+}
+function disegnaOrizzonte() {
+  // sfera di 100 Mpc: orizzonte dei raggi cosmici sopra ~60 EeV (effetto GZK)
+  const R = 100;
+  ctx.strokeStyle = "rgba(251,191,36,0.13)"; ctx.lineWidth = 1 * DPR;
+  for (let k = -2; k <= 2; k++) {
+    const z = R * Math.sin(k * 30 * RAD), rr = R * Math.cos(k * 30 * RAD);
+    ctx.beginPath(); let primo = true;
+    for (let j = 0; j <= 72; j++) { const q = P([rr * Math.cos(j * 5 * RAD), rr * Math.sin(j * 5 * RAD), z]); if (!q) { primo = true; continue; } primo ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); primo = false; }
+    ctx.stroke();
+  }
+  for (let k = 0; k < 6; k++) {
+    ctx.beginPath(); let primo = true;
+    for (let j = 0; j <= 72; j++) { const a = k * 30 * RAD, b = j * 5 * RAD; const q = P([R * Math.sin(b) * Math.cos(a), R * Math.sin(b) * Math.sin(a), R * Math.cos(b)]); if (!q) { primo = true; continue; } primo ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); primo = false; }
+    ctx.stroke();
+  }
+  const q = P([0, 0, R * 1.02]); if (q) { ctx.fillStyle = "rgba(251,191,36,0.55)"; ctx.font = `${13 * DPR}px Ubuntu, sans-serif`; ctx.fillText("orizzonte dei raggi cosmici sopra 60 EeV (~100 Mpc)", q[0] + 6, q[1]); }
+}
+function disegnaGalassie() {
+  ctx.font = `${13 * DPR}px Ubuntu, sans-serif`;
+  const lista = GAL.map(g => ({ g, q: P(g.p) })).filter(x => x.q).sort((a, b) => b.q[2] - a.q[2]);
+  for (const { g, q } of lista) {
+    const col = COLORE[g.tipo] || "#e2e8f0";
+    const vero = g.tipo === "ammasso" ? 1.5 : g.tipo === "nana" ? 0.004 : 0.015;      // raggi indicativi in Mpc
+    const r = Math.max(2.5 * DPR, Math.min((g.tipo === "ammasso" ? 40 : 16) * DPR, SC / q[2] * vero));
+    const gr = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 2.5);
+    gr.addColorStop(0, col); gr.addColorStop(0.3, col + "99"); gr.addColorStop(1, col + "00");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q[0], q[1], r * 2.5, 0, 6.3); ctx.fill();
+    if (st.nomi || g === st.src) {
+      ctx.fillStyle = g === st.src ? "#fde68a" : col;
+      ctx.fillText(g.nome + (g === st.src ? `  (${g.dist >= 1 ? f1(g.dist) + " Mpc" : Math.round(g.dist * 1000) + " kpc"})` : ""), q[0] + r + 4 * DPR, q[1] + 4 * DPR);
+    }
+  }
+}
+function disegnaViaggio(ora) {
+  if (!st.src) return;
+  const f = Math.min(1, st.t);
+  // neutrino: linea dritta
+  const a = P(st.src.p), n = st.src.p.map(x => x * (1 - f));
+  const b = P(n);
+  if (a && b) {
+    ctx.strokeStyle = "rgba(103,232,249,0.85)"; ctx.lineWidth = 2 * DPR; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    if (f < 1) { const g = ctx.createRadialGradient(b[0], b[1], 0, b[0], b[1], 14 * DPR); g.addColorStop(0, "#ecfeff"); g.addColorStop(1, "rgba(103,232,249,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0], b[1], 14 * DPR, 0, 6.3); ctx.fill(); }
+  }
+  // raggio cosmico: cammino curvo, un po' in ritardo; niente se la sorgente è oltre l'orizzonte
+  if (st.src.dist > 300) return;
+  const fc = Math.max(0, Math.min(1, st.t * 0.93 - 0.02));
+  const n_ = Math.floor(fc * (st.cr.length - 1));
+  ctx.strokeStyle = "rgba(251,191,36,0.85)"; ctx.lineWidth = 2 * DPR; ctx.setLineDash([6 * DPR, 4 * DPR]);
+  ctx.beginPath(); let primo = true;
+  for (let k = 0; k <= n_; k++) { const q = P(st.cr[k]); if (!q) { primo = true; continue; } primo ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); primo = false; }
+  ctx.stroke(); ctx.setLineDash([]);
+  const q = P(st.cr[n_]);
+  if (q && fc < 1) { const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 14 * DPR); g.addColorStop(0, "#fff7ed"); g.addColorStop(1, "rgba(251,191,36,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], 14 * DPR, 0, 6.3); ctx.fill(); }
+}
+
+// cielo piccolo: ±30° attorno alla sorgente
+const cp = document.getElementById("cielino"), cpx = cp.getContext("2d");
+function disegnaCielino() {
+  const w = cp.width = cp.clientWidth * DPR, h = cp.height = cp.clientHeight * DPR;
+  cpx.fillStyle = "#050814"; cpx.fillRect(0, 0, w, h);
+  if (!st.src) return;
+  const campo = Math.max(30, Math.min(120, Math.hypot(st.dev.theta_eg, st.dev.shift) * 2.5));
+  const sc = Math.min(w, h) / 2 / campo, cx = w / 2, cy = h / 2;
+  cpx.strokeStyle = "rgba(148,163,184,0.25)"; cpx.lineWidth = 1;
+  for (const r of [10, 20, 30, 60, 90]) { if (r > campo) break; cpx.beginPath(); cpx.arc(cx, cy, r * sc, 0, 6.3); cpx.stroke(); cpx.fillStyle = "rgba(148,163,184,0.6)"; cpx.font = `${10 * DPR}px Ubuntu`; cpx.fillText(r + "°", cx + r * sc + 2, cy - 2); }
+  cpx.strokeStyle = "rgba(203,213,225,0.5)"; cpx.setLineDash([4, 4]); cpx.beginPath(); cpx.arc(cx, cy, 27 * sc, 0, 6.3); cpx.stroke(); cpx.setLineDash([]);
+  if (st.t >= 1 && st.src.dist <= 300) {
+    for (const [x, y] of st.nuvola) { cpx.fillStyle = "rgba(251,191,36,0.75)"; cpx.beginPath(); cpx.arc(cx + x * sc, cy - y * sc, 2 * DPR, 0, 6.3); cpx.fill(); }
+  }
+  cpx.strokeStyle = "#67e8f9"; cpx.lineWidth = 2.5 * DPR;
+  cpx.beginPath(); cpx.moveTo(cx - 9 * DPR, cy); cpx.lineTo(cx + 9 * DPR, cy); cpx.moveTo(cx, cy - 9 * DPR); cpx.lineTo(cx, cy + 9 * DPR); cpx.stroke();
+  cpx.fillStyle = "#e2e8f0"; cpx.font = `${12 * DPR}px Ubuntu`; cpx.fillText(st.src.nome, cx + 12 * DPR, cy - 10 * DPR);
+  if (st.t < 1) { cpx.fillStyle = "#94a3b8"; cpx.fillText("in viaggio…", 10 * DPR, h - 10 * DPR); }
+  else if (st.src.dist > 300) { cpx.fillStyle = "#fca5a5"; cpx.fillText("nessun raggio cosmico: troppo lontano", 10 * DPR, h - 10 * DPR); }
+}
+
+// ======================================================================= ciclo
+let prec = performance.now(), trascina = false, ux = 0, uy = 0;
+function ciclo(ora) {
+  const dt = Math.min(0.1, (ora - prec) / 1000); prec = ora;
+  if (st.in_viaggio) {
+    st.t += dt / 12;                 // 12 secondi per il viaggio
+    // la telecamera si avvicina alla Terra mentre le particelle arrivano
+    if (st.t > 0.55 && st.t < 1) { cam.logDist += (Math.log(Math.max(0.08, st.src.dist * 0.06)) - cam.logDist) * dt * 0.9;
+      cam.centro = cam.centro.map(x => x * (1 - dt * 0.9)); }
+    if (st.t >= 1) { st.t = 1; st.in_viaggio = false; }
+  }
+  if (cam.giraAuto && !trascina) cam.yaw += dt * 0.04;
+  aggiornaCamera();
+  disegnaStelle(); disegnaOrizzonte(); disegnaGalassie(); disegnaViaLattea(); disegnaViaggio(ora); disegnaCielino();
+  requestAnimationFrame(ciclo);
+}
+
+// ======================================================================= comandi
+const sel = document.getElementById("s_sorgente");
+for (const n of SORG) { const g = GAL.find(x => x.nome === n); if (!g) continue; const o = document.createElement("option"); o.value = n; o.textContent = `${n} · ${g.dist >= 1 ? f1(g.dist, g.dist < 10 ? 1 : 0) + " Mpc" : ""}`; sel.appendChild(o); }
+if (PARAM.get("sorgente") && SORG.includes(PARAM.get("sorgente"))) sel.value = PARAM.get("sorgente");
+for (const id of ["s_sorgente", "s_nucleo", "s_energia", "s_campo"]) document.getElementById(id).onchange = preparaViaggio;
+document.getElementById("b_parti").onclick = preparaViaggio;
+document.getElementById("b_nomi").onclick = () => { st.nomi = !st.nomi; };
+cv.addEventListener("pointerdown", e => { trascina = true; ux = e.clientX; uy = e.clientY; cv.classList.add("trascina"); cv.setPointerCapture(e.pointerId); cam.giraAuto = false; });
+cv.addEventListener("pointerup", () => { trascina = false; cv.classList.remove("trascina"); });
+cv.addEventListener("pointermove", e => {
+  if (trascina) { cam.yaw -= (e.clientX - ux) * 0.005; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + (e.clientY - uy) * 0.005)); ux = e.clientX; uy = e.clientY; return; }
+  const x = e.clientX * DPR, y = e.clientY * DPR, el = document.getElementById("scheda");
+  const g = GAL.find(g => { const q = P(g.p); return q && Math.hypot(q[0] - x, q[1] - y) < 12 * DPR; });
+  if (!g) { el.style.display = "none"; return; }
+  el.innerHTML = `<b>${g.nome}</b> – ${g.testo || g.tipo}<br>${g.dist >= 1 ? f1(g.dist) + " Mpc" : Math.round(g.dist * 1000) + " kpc"} = ${testoLuce(anniLuce(g.dist))}`;
+  el.style.display = "block"; el.style.left = (e.clientX + 14) + "px"; el.style.top = (e.clientY + 10) + "px";
+});
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.logDist = Math.max(Math.log(0.01), Math.min(Math.log(4000), cam.logDist + e.deltaY * 0.0015)); }, { passive: false });
+cv.addEventListener("dblclick", () => { cam.giraAuto = !cam.giraAuto; });
+addEventListener("keydown", e => {   // frecce = spostarsi
+  if (e.key === "ArrowUp") cam.logDist -= 0.08;
+  else if (e.key === "ArrowDown") cam.logDist += 0.08;
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const v = e.key === "ArrowLeft" ? -1 : 1; cam.centro = add(cam.centro, base.de, base.d * 0.05 * v); }
+});
+preparaViaggio();
+requestAnimationFrame(ciclo);
+window.VIAGGIO = { st, cam, preparaViaggio };
+</script>
+</body>
+</html>

@@ -1,22 +1,29 @@
-# Messaggeri dal cosmo 1.0
+# Messaggeri dal cosmo 1.1
 
 Raggi cosmici di energia estrema (Osservatorio Pierre Auger) e neutrini (IceCube) dai dati aperti delle due collaborazioni.
 © 2026 Edoardo Battistel · licenza BSD-3
 
-## Cosa fa
-- **La pioggia dal cosmo** (pagina 3D WebGL): il cielo intero come una sfera, con la Via Lattea e le galassie vicine; le particelle vere arrivano una alla volta nell'ordine degli anni (2004–2023), come gocce che lasciano un segno. Gialle = raggi cosmici Auger (10 % pubblico, ≥ 4 EeV), arancioni = i 109 più energetici (≥ 46 EeV), azzurre = tracce IceCube più energetiche, bianche con alone = allarmi IceCat-1. La mappa lisciata (rosso/blu) dei raggi cosmici sopra 8 EeV si forma mentre arrivano. Suono facoltativo (altezza = energia), frecce del dipolo, schede delle galassie al passaggio del mouse. Frecce della tastiera: su/giù = avvicinarsi/allontanarsi, sinistra/destra = spostarsi di lato; spazio = pausa; H = nasconde i riquadri; doppio clic = rotazione automatica. `pioggia.html?modo=salvaschermo` = senza riquadri, ricomincia da sola.
-- **Calcoli** (risultati in inglese nella scheda PDF): dipolo 3D di Auger a massima verosimiglianza con l'esposizione (verticali + inclinati) e analisi di Rayleigh in RA; spettro E³J con caviglia ed E½; eventi più energetici attorno a Centaurus A contro l'isotropia; verosimiglianza spaziale dei neutrini alle sorgenti note (NGC 1068, TXS 0506+056, PKS 1424+240, GB6 J1542+6129, NGC 4151, …) e mappa TS.
+## Novità della 1.1 (8/12/2026)
+- **Lo sciame in 3D** (`sciame.html`): un raggio cosmico vero del catalogo (energia, angolo, Xmax degli eventi ibridi) colpisce l'atmosfera, diventa miliardi di particelle e accende i serbatoi della rete di Auger (1,5 km); profilo di Gaisser-Hillas e luce di fluorescenza. Per IceCube: il muone di un allarme vero di IceCat-1 (anche IC170922A di TXS 0506+056) attraversa il ghiaccio e la luce Čerenkov accende i sensori, colorati dal rosso al blu secondo il tempo. Nella pioggia, un clic su una pallina arancione o su un cerchio bianco apre lo sciame di quell'evento.
+- **Il viaggio verso le sorgenti** (`viaggio.html`): l'universo vicino in 3D con le distanze vere (fino all'ammasso della Chioma e a TXS 0506+056), l'orizzonte dei raggi cosmici sopra 60 EeV, il neutrino che arriva dritto e il raggio cosmico che arriva deviato (protone, elio, azoto o ferro; 20–120 EeV; campo tra le galassie 0,1–10 nG) e il «cielo piccolo» con dove arriverebbero 300 raggi cosmici dalla stessa sorgente.
+- **Neutrini con l'energia** (`motore_neutrini.py`): la verosimiglianza di IceCube con l'energia del muone (aree efficaci + matrici di risoluzione della release, γ libero, stagione per stagione) e la **scansione del cielo Nord** (21 662 punti, ~30 s). Servono le matrici di risoluzione: `python3 ../prova_rete/prova_rete.py --con-smearing` (292 MB).
+- **Video MP4**: la pioggia si registra nel browser (1920×1080, circa un minuto e mezzo) e il programma la converte in MP4 con ffmpeg nella cartella dei risultati.
+- **Sfondo animato**: `~/Immagini/Messaggeri_sfondo/sfondo.html` per Lively Wallpaper (Windows) o Hidamari (Ubuntu).
 
 ## Uso
     python3 messaggeri.py                 finestra
     python3 messaggeri.py --autotest      prove dei calcoli e della finestra
-    python3 messaggeri.py --pioggia       solo la pagina 3D (senza finestra)
+    python3 messaggeri.py --pioggia       la pioggia dal cosmo (senza finestra)
+    python3 messaggeri.py --sciame        lo sciame in 3D
+    python3 messaggeri.py --viaggio       il viaggio verso le sorgenti
     python3 messaggeri.py --salvaschermo  la pioggia a tutto schermo
-    python3 messaggeri.py --scheda        scheda PDF + PNG + CSV (senza finestra)
+    python3 messaggeri.py --video         video MP4 della pioggia
+    python3 messaggeri.py --sfondo        sfondo animato
+    python3 messaggeri.py --scheda        scheda PDF + PNG + CSV con la scansione del cielo Nord
     bash crea_eseguibile_ubuntu.sh        autotest, compilazione, installazione (menu e Scrivania)
 
 I dati vengono dalla prova di rete (`../prova_rete/prova_rete.py`) in `~/Scrivania/Astronomia/Messaggeri/`.
-Risultati in `~/Scrivania/Astronomia/Messaggeri/Risultati/<data>/`, la pagina in `~/Scrivania/Astronomia/Messaggeri/pagina/`.
+Risultati in `~/Scrivania/Astronomia/Messaggeri/Risultati/<data>/`, le pagine in `~/Scrivania/Astronomia/Messaggeri/pagina/`.
 
 ## Dati (da citare)
 - Pierre Auger Observatory Open Data, release 3 (2024), DOI 10.5281/zenodo.4487612 – 10 % degli eventi

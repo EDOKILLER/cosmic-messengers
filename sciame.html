@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo sciame in 3D – Messaggeri dal cosmo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #02040b; color: #e5e7eb; font-family: "Ubuntu", "Segoe UI", system-ui, sans-serif; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas.trascina { cursor: grabbing; }
+  .pannello { position: absolute; z-index: 2; background: rgba(8, 12, 28, 0.76); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; backdrop-filter: blur(6px); padding: 12px 16px; font-size: 15px; line-height: 1.4; }
+  #barra { top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 96vw; }
+  button, select { font: inherit; font-size: 15px; color: #e5e7eb; background: rgba(30,41,59,0.92); border: 1px solid rgba(148,163,184,0.35); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+  button:hover { background: rgba(51,65,85,0.95); } button.attivo { background: #b45309; border-color: #f59e0b; color: #fff; }
+  select { max-width: 430px; }
+  #info { top: 80px; left: 14px; width: 340px; max-height: calc(100vh - 200px); overflow-y: auto; font-size: 14px; }
+  #info h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #94a3b8; }
+  #info .num { color: #fde68a; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #info p { margin: 6px 0; } #info .piccolo { color: #94a3b8; font-size: 12.5px; }
+  #fase { top: 80px; right: 14px; width: 300px; font-size: 14px; }
+  #fase .grande { font-size: 30px; font-weight: 700; color: #fde68a; font-variant-numeric: tabular-nums; }
+  #profilo { display: block; width: 100%; height: 150px; margin-top: 8px; position: static; cursor: default; }
+  #tempo { position: absolute; z-index: 2; bottom: 20px; left: 8%; right: 8%; height: 6px; background: rgba(148,163,184,0.2); border-radius: 3px; cursor: pointer; }
+  #tempo div { height: 100%; width: 0; background: linear-gradient(90deg, #a78bfa, #f59e0b); border-radius: 3px; }
+  #firma { position: absolute; z-index: 2; right: 14px; bottom: 32px; font-size: 12px; color: #64748b; }
+  #avviso { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; font-size: 20px; text-align: center; padding: 40px; }
+  .leg { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="barra" class="pannello">
+  <button id="m_auger" class="attivo">Raggio cosmico (Auger)</button>
+  <button id="m_ice">Neutrino (IceCube)</button>
+  <select id="s_evento" title="Evento vero"></select>
+  <button id="b_play">Pausa</button>
+  <button id="b_capo">Da capo</button>
+  <select id="s_vel" title="Rallentatore">
+    <option value="0.5">molto lento</option>
+    <option value="1" selected>lento</option>
+    <option value="3">veloce</option>
+  </select>
+  <button id="b_vista" title="Cambia punto di vista">Vista</button>
+</div>
+<div id="info" class="pannello"></div>
+<div id="fase" class="pannello">
+  <div id="fase_titolo" style="color:#94a3b8;font-size:13px;text-transform:uppercase;letter-spacing:1.5px">Tempo</div>
+  <div class="grande" id="fase_tempo">0</div>
+  <div id="fase_testo"></div>
+  <canvas id="profilo"></canvas>
+</div>
+<div id="tempo" title="Clic per saltare"><div id="avanz"></div></div>
+<div id="firma">Messaggeri dal cosmo · © 2026 Edoardo Battistel</div>
+<div id="avviso" class="pannello"></div>
+<script src="dati_pioggia.js"></script>
+<script>
+"use strict";
+const RAD = Math.PI / 180, C = 0.299792458;          // velocità della luce in m/ns
+const D = (typeof DATI_PIOGGIA !== "undefined") ? DATI_PIOGGIA.info : null;
+if (!D || !D.catalogo) {
+  const a = document.getElementById("avviso"); a.style.display = "flex";
+  a.textContent = "Mancano i dati (dati_pioggia.js): apri la pagina dal programma «Messaggeri dal cosmo».";
+  throw new Error("dati mancanti");
+}
+const PARAM = new URLSearchParams(location.search);
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const f1 = (x, n = 1) => x.toFixed(n).replace(".", ",");
+const dataTesto = t => { const d = new Date(t * 1000); return d.getUTCDate() + " " + MESI[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+const potenza = x => { const e = Math.floor(Math.log10(x)); const m = x / Math.pow(10, e); return f1(m) + "·10" + String(e).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c] || "⁻").join(""); };
+function rng(seme) { let s = seme >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// ======================================================================= telecamera (orbitale)
+const cam = { yaw: -0.6, pitch: 0.28, dist: 30000, centro: [0, 0, 6000], fov: 40 };
+let base, W = 0, H = 0, DPR = 1, SC = 1;
+function aggiornaCamera() {
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const dir = [cp * Math.cos(cam.yaw), cp * Math.sin(cam.yaw), sp];
+  const pos = [cam.centro[0] + dir[0] * cam.dist, cam.centro[1] + dir[1] * cam.dist, cam.centro[2] + dir[2] * cam.dist];
+  const av = norm([-dir[0], -dir[1], -dir[2]]);
+  const de = norm(cross(av, [0, 0, 1]));
+  base = { pos, av, de, su: cross(de, av) };
+}
+function P(p) {
+  const r = [p[0] - base.pos[0], p[1] - base.pos[1], p[2] - base.pos[2]];
+  const z = dot(r, base.av); if (z < 1) return null;
+  const f = SC / z; return [W / 2 + dot(r, base.de) * f, H / 2 - dot(r, base.su) * f, z];
+}
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+function ridimensiona() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.width = innerWidth * DPR; H = cv.height = innerHeight * DPR;
+  SC = H / 2 / Math.tan(cam.fov / 2 * RAD);
+}
+addEventListener("resize", ridimensiona); ridimensiona();
+
+// ======================================================================= modello dello sciame (Auger)
+const H0 = 1400, HS = 8400;                         // quota di Malargüe e altezza di scala (m)
+const Xv = h => 1033 * Math.exp(-h / HS);           // profondità verticale (g/cm²) alla quota h
+const hDaXv = X => -HS * Math.log(X / 1033);
+const rho = h => 1.225e-3 * Math.exp(-h / HS);      // densità dell'aria (g/cm³)
+const XMAX_MEDIO = E => 770 + 26 * Math.log10(E / 10);   // Xmax medio vicino ai dati Auger (g/cm²), E in EeV
+function gaisserHillas(X, Xmax, Nmax) {
+  const X0 = -121, L = 61;
+  if (X <= X0) return 0;
+  return Nmax * Math.pow((X - X0) / (Xmax - X0), (Xmax - X0) / L) * Math.exp((Xmax - X) / L);
+}
+function cic(theta) {                                // correzione per l'angolo (Auger): S1000 = S38 · CIC(θ)
+  const x = Math.cos(theta * RAD) ** 2 - Math.cos(38 * RAD) ** 2;
+  return 1 + 0.980 * x - 1.68 * x * x - 1.30 * x * x * x;
+}
+function ldf(r, S1000, theta) {                      // distribuzione laterale (forma Auger); pendenze tarate in modo che il numero
+  r = Math.max(r, 100);                              // di stazioni accese torni in mediana con la molteplicità vera dei 109 eventi
+  const b1 = theta < 60 ? 2.8 : 2.4, b2 = theta < 60 ? 2.4 : 2.0;
+  return S1000 * Math.pow(r / 1000, -b1) * Math.pow((r + 700) / 1700, -b2);
+}
+let S = null;      // stato della scena corrente
+
+function costruisciAuger(ev) {
+  const r = rng(Math.round(ev.t));
+  const th = Math.min(ev.theta, 75), ph = ev.phi;
+  const u = [Math.sin(th * RAD) * Math.cos(ph * RAD), Math.sin(th * RAD) * Math.sin(ph * RAD), Math.cos(th * RAD)];  // verso il cielo
+  const ct = Math.cos(th * RAD);
+  const Xmax = ev.xmax || XMAX_MEDIO(ev.E), stimato = !ev.xmax;
+  const Nmax = ev.E * 1e18 / 1.4e9;
+  const Xground = Xv(H0) / ct;
+  const X1 = 20 + 45 * -Math.log(1 - r() * 0.95);  // prima collisione (cammino libero ~45 g/cm²)
+  const hX = X => hDaXv(X * ct);                     // quota (m s.l.m.) dove la profondità obliqua vale X
+  const sDaH = h => (h - H0) / ct;                   // distanza lungo l'asse dal nucleo a terra
+  const s1 = sDaH(hX(X1)), sMax = sDaH(hX(Xmax));
+  // rete di superficie: triangoli da 1500 m, nucleo in un punto a caso del triangolo
+  const staz = [];
+  const ox = (r() - 0.5) * 1500, oy = (r() - 0.5) * 1300;
+  const S38 = Math.pow(ev.E / 0.186, 1 / 1.031), S1000 = S38 * cic(Math.min(th, 60));
+  for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) {
+    const x = (i + (j & 1) * 0.5) * 1500 + ox, y = j * 1500 * Math.sqrt(3) / 2 + oy;
+    if (Math.hypot(x, y) > 16000) continue;
+    const p = [x, y, 0];
+    const lungo = dot(p, u);
+    const perp = Math.hypot(p[0] - lungo * u[0], p[1] - lungo * u[1], p[2] - lungo * u[2]);
+    const sig = ldf(perp, S1000, ev.theta) * (0.85 + 0.3 * r());
+    const t = -lungo / C + perp * perp / (2 * 12000) / C * 0.6;   // fronte piano + curvatura (ns, 0 = nucleo)
+    staz.push({ p, perp, sig, t, accesa: sig > 3 });
+  }
+  const accese = staz.filter(s => s.accesa).length;
+  // particelle rappresentative
+  const part = [];
+  const NP = 2600;
+  for (let k = 0; k < NP; k++) {
+    const mu = r() < 0.22;
+    // distanza laterale: raggio di Molière alla quota del massimo, coda lunga per i muoni
+    const rm = 9.6 / rho(hX(Xmax)) / 100;          // m
+    const rr = (mu ? 4 : 1) * rm * Math.pow(r(), 1.8) * 3.5;
+    const ang = r() * 2 * Math.PI;
+    const ritardo = (mu ? 0 : 1) * r() * 30 + r() * 8;   // ns dietro il fronte
+    part.push({ rr, ang, mu, ritardo, k: r() });
+  }
+  // base ortonormale attorno all'asse
+  const e1 = norm(cross(u, [0, 0, 1]).every(v => Math.abs(v) < 1e-6) ? [1, 0, 0] : cross(u, [0, 0, 1]));
+  const e2 = cross(u, e1);
+  const sTop = sDaH(hX(Math.max(X1 - 15, 3)));
+  const tInizio = sTop / C, tFine = -14000 / C;   // ns: dal primo urto a dopo l'arrivo a terra
+  S = { tipo: "auger", ev, u, e1, e2, th, ct, Xmax, stimato, Nmax, Xground, X1, s1, sMax, hX, sDaH, staz, accese, part, S1000,
+        tInizio, tFine, t: tInizio };
+  cam.centro = [u[0] * sMax * 0.45, u[1] * sMax * 0.45, Math.max(2500, u[2] * sMax * 0.45)];
+  cam.dist = Math.max(26000, sTop * 1.05);
+  scriviInfoAuger();
+}
+
+function scriviInfoAuger() {
+  const e = S.ev;
+  document.getElementById("info").innerHTML = `
+  <h3>Raggio cosmico ${e.id}</h3>
+  <p>${dataTesto(e.t)} · energia <span class="num">${e.E} EeV</span> = ${potenza(e.E * 1e18)} eV<br>
+  arrivato a <span class="num">${f1(e.theta)}°</span> dalla verticale (azimut ${f1(e.phi)}°), da RA ${f1(e.ra)}°, Dec ${f1(e.dec)}°</p>
+  <p>Un solo nucleo atomico con l'energia di una pallina da tennis lanciata a ${Math.round(Math.sqrt(2 * e.E * 1e18 * 1.602e-19 / 0.058) * 3.6)} km/h.
+  Colpisce un nucleo dell'aria a <span class="num">${f1(S.hX(S.X1) / 1000)} km</span> di quota e da lì nasce una cascata:
+  al massimo, a <span class="num">${f1(S.hX(S.Xmax) / 1000)} km</span> (profondità ${Math.round(S.Xmax)} g/cm²${S.stimato ? ", valore medio stimato" : ", misurato dai telescopi di fluorescenza"}),
+  ci sono circa <span class="num">${potenza(S.Nmax)}</span> particelle.</p>
+  <p><span class="leg" style="background:#fbbf24"></span>elettroni, positroni e fotoni · <span class="leg" style="background:#60a5fa"></span>muoni ·
+  <span class="leg" style="background:#a78bfa"></span>luce di fluorescenza dell'azoto</p>
+  <p>Stazioni accese (segnale sopra 3 VEM): <span class="num">${S.accese}</span> nel modello, <span class="num">${e.n ?? "?"}</span> nell'evento vero.</p>
+  <p class="piccolo">Illustrazione fisica: profilo di Gaisser-Hillas, distribuzione laterale (pendenza tarata sulla molteplicità vera dei 109 eventi) e calibrazione dell'energia di Auger (S₃₈ → S₁₀₀₀).
+  Le stazioni sono disposte come la rete vera (triangoli da 1,5 km) ma il punto esatto di arrivo a terra è inventato.
+  Dati: Pierre Auger Collaboration, ApJS 264, 50 (2023).</p>`;
+}
+
+// ======================================================================= modello IceCube
+const DOM = [];
+(function () {                                        // 86 stringhe su un reticolo esagonale da 125 m, 60 sensori ciascuna
+  const pts = [];
+  for (let q = -5; q <= 5; q++) for (let r = -5; r <= 5; r++) {
+    const s = -q - r; if (Math.max(Math.abs(q), Math.abs(r), Math.abs(s)) > 5) continue;
+    pts.push([125 * (q + r / 2), 125 * r * Math.sqrt(3) / 2]);
+  }
+  pts.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+  pts.slice(0, 86).forEach((p, k) => { for (let d = 0; d < 60; d++) DOM.push({ p: [p[0], p[1], 500 - d * 17], stringa: k }); });
+})();
+function costruisciIceCube(ev) {
+  const r = rng(Math.round(ev.t) + 7);
+  // direzione locale al Polo Sud: altezza = −Dec, azimut dall'angolo orario (tempo sidereo)
+  const JD = ev.t / 86400 + 2440587.5;
+  const gmst = (280.46061837 + 360.98564736629 * (JD - 2451545)) % 360;
+  const Hh = (gmst - ev.ra + 360) % 360;
+  const alt = -ev.dec;                               // al Polo Sud
+  const az = Hh;
+  const u = norm([Math.cos(alt * RAD) * Math.cos(az * RAD), Math.cos(alt * RAD) * Math.sin(az * RAD), Math.sin(alt * RAD)]);  // verso la sorgente
+  const d = [-u[0], -u[1], -u[2]];                   // il muone va dalla sorgente in giù
+  const e1 = norm(cross(d, [0, 0, 1]).every(v => Math.abs(v) < 1e-6) ? [1, 0, 0] : cross(d, [0, 0, 1])), e2 = cross(d, e1);
+  const b1 = (r() - 0.5) * 300, b2 = (r() - 0.5) * 300;
+  const p0 = [e1[0] * b1 + e2[0] * b2, e1[1] * b1 + e2[1] * b2, e1[2] * b1 + e2[2] * b2];   // punto più vicino al centro
+  const E = ev.E || 100;
+  const luce = 2.2 * Math.pow(E, 0.75);              // fotoelettroni a 10 m (scala illustrativa)
+  const nIce = 1.32, thC = Math.acos(1 / nIce);
+  const colpiti = [];
+  for (const dm of DOM) {
+    const v = [dm.p[0] - p0[0], dm.p[1] - p0[1], dm.p[2] - p0[2]];
+    const l = dot(v, d);
+    const rho_ = Math.hypot(v[0] - l * d[0], v[1] - l * d[1], v[2] - l * d[2]);
+    const q = luce * Math.exp(-rho_ / 33) / Math.max(rho_ / 10, 1) * (0.7 + 0.6 * r());
+    if (q < 0.3) continue;
+    const t = (l - rho_ / Math.tan(thC)) / C + rho_ / (Math.sin(thC) * C / nIce);   // ns, 0 = muone nel punto p0
+    colpiti.push({ p: dm.p, q, t });
+  }
+  colpiti.sort((a, b) => a.t - b.t);
+  const tMin = colpiti.length ? colpiti[0].t : -2000, tMax = colpiti.length ? colpiti[colpiti.length - 1].t : 2000;
+  S = { tipo: "ice", ev, u, d, p0, colpiti, tMin, tMax, tInizio: Math.min(-2600, tMin - 400), tFine: tMax + 1500, t: 0, zenit: 90 - alt, az };
+  S.t = S.tInizio;
+  cam.centro = [0, 0, 0]; cam.dist = 2600;
+  scriviInfoIceCube();
+}
+function scriviInfoIceCube() {
+  const e = S.ev;
+  const verso = S.zenit > 90 ? "dal basso: ha attraversato tutta la Terra" : "dall'alto";
+  document.getElementById("info").innerHTML = `
+  <h3>Neutrino ${e.nome}</h3>
+  <p>${dataTesto(e.t)} · energia stimata <span class="num">${e.E ? Math.round(e.E) + " TeV" : "?"}</span> ·
+  probabilità di essere cosmico <span class="num">${e.s != null ? Math.round(e.s * 100) + " %" : "?"}</span><br>
+  da RA ${f1(e.ra)}°, Dec ${f1(e.dec)}° – arriva ${verso}</p>
+  <p>Il neutrino urta un nucleo nella roccia o nel ghiaccio e crea un <b>muone</b> che corre più veloce della luce nel ghiaccio:
+  emette un cono di <b>luce Čerenkov</b> blu (41°) che raggiunge i sensori appesi alle 86 stringhe, tra 1450 e 2450 m di profondità.</p>
+  <p>Sensori accesi: <span class="num">${S.colpiti.length}</span> su 5160 · colore = tempo di arrivo (rosso prima, blu dopo) · grandezza = luce raccolta.</p>
+  ${e.nome === "IC170922A" ? '<p style="color:#a5f3fc">Questo è il neutrino del 22 settembre 2017: puntava al blazar TXS 0506+056, che in quei giorni brillava in raggi gamma. Prima sorgente di neutrini cosmici riconosciuta.</p>' : ""}
+  <p class="piccolo">Illustrazione fisica: geometria di IceCube semplificata (reticolo esagonale da 125 m, 60 sensori ogni 17 m), luce attenuata con lunghezza efficace di 33 m.
+  Direzione vera dal catalogo IceCat-1 (ApJS 269, 25, 2023); il punto di passaggio nel rivelatore è inventato.</p>`;
+}
+
+// ======================================================================= disegno
+function sfondoCielo() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  if (S.tipo === "auger") { g.addColorStop(0, "#02040b"); g.addColorStop(0.55, "#0a1430"); g.addColorStop(1, "#1d2a4a"); }
+  else { g.addColorStop(0, "#03101c"); g.addColorStop(1, "#021018"); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function linea(a, b, col, w) { const p = P(a), q = P(b); if (!p || !q) return; ctx.strokeStyle = col; ctx.lineWidth = w * DPR; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+function testo(p3, t, col, dim = 13) { const p = P(p3); if (!p) return; ctx.fillStyle = col; ctx.font = `${dim * DPR}px Ubuntu, system-ui, sans-serif`; ctx.fillText(t, p[0], p[1]); }
+
+function disegnaAuger() {
+  const s = S;
+  // terreno (pampa) e quote
+  ctx.lineWidth = 1 * DPR;
+  for (let k = -16; k <= 16; k += 2) {
+    linea([k * 1000, -16000, 0], [k * 1000, 16000, 0], "rgba(120,140,90,0.13)", 1);
+    linea([-16000, k * 1000, 0], [16000, k * 1000, 0], "rgba(120,140,90,0.13)", 1);
+  }
+  for (const h of [5000, 10000, 15000, 20000]) {
+    const z = h - H0; linea([-16000, -16000, z], [-16000, 16000, z], "rgba(148,163,184,0.12)", 1);
+    testo([-16000, -16000, z], `${h / 1000} km`, "rgba(148,163,184,0.55)", 12);
+  }
+  testo([16000, -16000, 0], "pampa argentina (1400 m)", "rgba(163,190,120,0.7)", 12);
+  // asse e luce di fluorescenza (dove il fronte è già passato)
+  const sFront = s.t * C;                           // distanza del fronte lungo l'asse (m) sopra il nucleo
+  const sTop = s.tInizio * C;
+  const sp = s.u;
+  const passi = 160;
+  for (let k = 0; k < passi; k++) {
+    const sa = sTop - (sTop + 0) * k / passi, sb = sTop - (sTop + 0) * (k + 1) / passi;
+    const sm = (sa + sb) / 2;
+    if (sm < sFront || sm < 0) continue;
+    const h = sm * s.ct + H0, X = Xv(h) / s.ct;
+    const n = gaisserHillas(X, s.Xmax, s.Nmax) / s.Nmax;
+    ctx.globalCompositeOperation = "lighter";
+    linea([sp[0] * sa, sp[1] * sa, sp[2] * sa], [sp[0] * sb, sp[1] * sb, sp[2] * sb], `rgba(167,139,250,${0.08 + 0.75 * n})`, 2 + 9 * n);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  // traccia del primario sopra la prima collisione
+  const s1 = s.s1;
+  if (sFront > 0) {
+    const a = Math.max(sFront, s1);
+    linea([sp[0] * sTop * 1.3, sp[1] * sTop * 1.3, sp[2] * sTop * 1.3], [sp[0] * a, sp[1] * a, sp[2] * a], "rgba(255,255,255,0.75)", 1.5);
+  }
+  // particelle del fronte
+  const hF = sFront * s.ct + H0;
+  const XF = sFront > 0 ? Xv(Math.max(hF, H0)) / s.ct : s.Xground;
+  const frazione = sFront > s1 ? 0 : Math.min(1, gaisserHillas(XF, s.Xmax, s.Nmax) / s.Nmax);
+  const muoniFrac = sFront > s1 ? 0 : Math.min(1, (s1 - sFront) / (s1 * 0.5));
+  ctx.globalCompositeOperation = "lighter";
+  for (const q of s.part) {
+    const quanti = q.mu ? muoniFrac : frazione;
+    if (q.k > quanti * 1.15) continue;
+    const dietro = q.ritardo * C;
+    const sq = sFront + dietro;
+    if (sq > s1) continue;
+    if (sq < -50 && !q.mu) continue;
+    // la distanza laterale cresce scendendo
+    const crescita = Math.min(1, (s1 - sq) / Math.max(1, s1 - s.sMax));
+    const rr = q.rr * (0.15 + 0.85 * crescita);
+    const c = Math.cos(q.ang) * rr, d = Math.sin(q.ang) * rr;
+    let x = sp[0] * sq + s.e1[0] * c + s.e2[0] * d, y = sp[1] * sq + s.e1[1] * c + s.e2[1] * d, z = sp[2] * sq + s.e1[2] * c + s.e2[2] * d;
+    if (z < 0) continue;
+    const p = P([x, y, z]); if (!p) continue;
+    ctx.fillStyle = q.mu ? "rgba(96,165,250,0.85)" : "rgba(251,191,36,0.75)";
+    const rp = (q.mu ? 1.6 : 1.3) * DPR;
+    ctx.fillRect(p[0] - rp, p[1] - rp, 2 * rp, 2 * rp);
+  }
+  ctx.globalCompositeOperation = "source-over";
+  // lampo della prima collisione
+  if (Math.abs(sFront - s1) < 2500) {
+    const p = P([sp[0] * s1, sp[1] * s1, sp[2] * s1]);
+    if (p) { const a = 1 - Math.abs(sFront - s1) / 2500; const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 40 * DPR);
+      g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], 40 * DPR, 0, 6.3); ctx.fill(); }
+  }
+  // stazioni di superficie (serbatoi d'acqua)
+  for (const st of s.staz) {
+    const p = P(st.p); if (!p) continue;
+    const acceso = st.accesa && -s.t >= st.t;     // orologio = −S.t; la stazione si accende quando il fronte la raggiunge
+    let col = "rgba(203,213,225,0.55)", rr = 2.2;
+    if (acceso) {
+      const v = Math.min(1, Math.log10(st.sig) / 3);
+      col = `rgba(${255},${Math.round(220 - 140 * v)},${Math.round(80 - 60 * v)},0.95)`; rr = 2.5 + 7 * v;
+      const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr * 3 * DPR);
+      g.addColorStop(0, "rgba(255,200,80,0.55)"); g.addColorStop(1, "rgba(255,200,80,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], rr * 3 * DPR, 0, 6.3); ctx.fill();
+    }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], rr * DPR, 0, 6.3); ctx.fill();
+  }
+  // telescopio di fluorescenza (illustrativo, a 15 km)
+  testo([s.u[0] * s.sMax, s.u[1] * s.sMax, s.u[2] * s.sMax + 300], "massimo dello sciame", "rgba(196,181,253,0.9)", 13);
+  testo([s.u[0] * s.s1, s.u[1] * s.s1, s.u[2] * s.s1 + 300], "prima collisione", "rgba(255,255,255,0.8)", 13);
+}
+
+function disegnaIceCube() {
+  const s = S;
+  // volume di ghiaccio e superficie
+  const R = 650;
+  for (const z of [-500, 500]) {
+    ctx.strokeStyle = "rgba(125,211,252,0.18)"; ctx.lineWidth = 1 * DPR; ctx.beginPath();
+    for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; const p = P([R * Math.cos(a), R * Math.sin(a), z]); if (!p) continue; k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
+  }
+  testo([R, 0, 1950 - 1950 + 520], "1450 m sotto il ghiaccio del Polo Sud", "rgba(186,230,253,0.7)", 12);
+  // stringhe
+  const viste = new Set();
+  for (const dm of DOM) {
+    if (dm.p[2] !== 500 || viste.has(dm.stringa)) continue; viste.add(dm.stringa);
+    linea([dm.p[0], dm.p[1], 500], [dm.p[0], dm.p[1], -503], "rgba(148,163,184,0.16)", 1);
+  }
+  for (const dm of DOM) { const p = P(dm.p); if (!p) continue; ctx.fillStyle = "rgba(148,163,184,0.35)"; ctx.fillRect(p[0] - DPR, p[1] - DPR, 2 * DPR, 2 * DPR); }
+  // muone
+  const L = 1600, t = s.t;
+  const a = [s.p0[0] - s.d[0] * L, s.p0[1] - s.d[1] * L, s.p0[2] - s.d[2] * L];
+  const pos = Math.max(-L, Math.min(L, t * C));
+  const m = [s.p0[0] + s.d[0] * pos, s.p0[1] + s.d[1] * pos, s.p0[2] + s.d[2] * pos];
+  linea(a, m, "rgba(255,255,255,0.5)", 1.5);
+  // cono di luce Čerenkov dietro il muone (alcuni anelli)
+  ctx.globalCompositeOperation = "lighter";
+  for (let k = 1; k <= 6; k++) {
+    const indietro = k * 60;
+    if (pos - indietro < -L) break;
+    const cc = [m[0] - s.d[0] * indietro, m[1] - s.d[1] * indietro, m[2] - s.d[2] * indietro];
+    const raggio = indietro * Math.tan(41 * RAD);
+    const e1 = norm(cross(s.d, [0, 0, 1]).every(v => Math.abs(v) < 1e-6) ? [1, 0, 0] : cross(s.d, [0, 0, 1])), e2 = cross(s.d, e1);
+    ctx.strokeStyle = `rgba(56,189,248,${0.35 - k * 0.05})`; ctx.lineWidth = 2 * DPR; ctx.beginPath();
+    for (let j = 0; j <= 36; j++) {
+      const an = j / 36 * 2 * Math.PI;
+      const p = P([cc[0] + (e1[0] * Math.cos(an) + e2[0] * Math.sin(an)) * raggio, cc[1] + (e1[1] * Math.cos(an) + e2[1] * Math.sin(an)) * raggio, cc[2] + (e1[2] * Math.cos(an) + e2[2] * Math.sin(an)) * raggio]);
+      if (!p) continue; j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+    }
+    ctx.stroke();
+  }
+  const pm = P(m);
+  if (pm && Math.abs(pos) < L) { const g = ctx.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], 22 * DPR); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(56,189,248,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pm[0], pm[1], 22 * DPR, 0, 6.3); ctx.fill(); }
+  // sensori colpiti
+  const span = Math.max(1, s.tMax - s.tMin);
+  for (const h of s.colpiti) {
+    if (h.t > t) break;
+    const p = P(h.p); if (!p) continue;
+    const f = (h.t - s.tMin) / span;
+    const hue = Math.round(f * 240);
+    const rr = (2 + 3.2 * Math.log10(1 + h.q)) * DPR * Math.min(1, (t - h.t) / 60 + 0.3);
+    ctx.fillStyle = `hsla(${hue},95%,58%,0.9)`; ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, 6.3); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  // direzione della sorgente
+  const fonte = [s.p0[0] + s.u[0] * 1300, s.p0[1] + s.u[1] * 1300, s.p0[2] + s.u[2] * 1300];
+  linea(s.p0, fonte, "rgba(250,204,21,0.35)", 1);
+  testo(fonte, "verso la sorgente", "rgba(250,204,21,0.8)", 13);
+}
+
+// ======================================================================= pannello del tempo e profilo
+const pc = document.getElementById("profilo"), pctx = pc.getContext("2d");
+function disegnaProfilo() {
+  const w = pc.width = pc.clientWidth * DPR, h = pc.height = pc.clientHeight * DPR;
+  pctx.clearRect(0, 0, w, h);
+  pctx.font = `${11 * DPR}px Ubuntu, sans-serif`;
+  if (S.tipo === "auger") {
+    const Xm = Math.max(S.Xground, S.Xmax + 300);
+    pctx.strokeStyle = "rgba(148,163,184,0.4)"; pctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+    pctx.beginPath();
+    for (let k = 0; k <= 200; k++) {
+      const X = Xm * k / 200, n = gaisserHillas(X, S.Xmax, S.Nmax) / S.Nmax;
+      const x = 6 + (w - 12) * X / Xm, y = h - 16 - (h - 30) * n;
+      k ? pctx.lineTo(x, y) : pctx.moveTo(x, y);
+    }
+    pctx.strokeStyle = "#a78bfa"; pctx.lineWidth = 2 * DPR; pctx.stroke();
+    const sF = S.t * C, XF = sF > 0 ? Xv(sF * S.ct + H0) / S.ct : S.Xground;
+    const xg = 6 + (w - 12) * S.Xground / Xm;
+    pctx.strokeStyle = "#86efac"; pctx.beginPath(); pctx.moveTo(xg, 4); pctx.lineTo(xg, h - 14); pctx.stroke();
+    const xf = 6 + (w - 12) * Math.min(XF, Xm) / Xm;
+    pctx.strokeStyle = "#fde68a"; pctx.beginPath(); pctx.moveTo(xf, 4); pctx.lineTo(xf, h - 14); pctx.stroke();
+    pctx.fillStyle = "#94a3b8"; pctx.fillText("profondità attraversata (g/cm²) →", 8, h - 3);
+    pctx.fillStyle = "#86efac"; pctx.fillText("terra", xg + 3, 14);
+  } else {
+    // istogramma della luce nel tempo
+    const span = Math.max(1, S.tMax - S.tMin), nb = 40, hist = new Array(nb).fill(0);
+    for (const c of S.colpiti) hist[Math.min(nb - 1, Math.floor((c.t - S.tMin) / span * nb))] += c.q;
+    const mx = Math.max(...hist, 1);
+    for (let k = 0; k < nb; k++) {
+      pctx.fillStyle = `hsla(${Math.round(k / nb * 240)},90%,58%,0.85)`;
+      const bh = (h - 24) * hist[k] / mx; pctx.fillRect(6 + k * (w - 12) / nb, h - 16 - bh, (w - 12) / nb - 1, bh);
+    }
+    const xf = 6 + (w - 12) * Math.max(0, Math.min(1, (S.t - S.tMin) / span));
+    pctx.strokeStyle = "#fde68a"; pctx.lineWidth = 2 * DPR; pctx.beginPath(); pctx.moveTo(xf, 4); pctx.lineTo(xf, h - 14); pctx.stroke();
+    pctx.fillStyle = "#94a3b8"; pctx.fillText("luce raccolta nel tempo →", 8, h - 3);
+  }
+}
+function scriviFase() {
+  const t = S.t;
+  if (S.tipo === "auger") {
+    const sF = t * C;
+    document.getElementById("fase_titolo").textContent = sF > 0 ? "Quota del fronte" : "Dopo l'arrivo a terra";
+    document.getElementById("fase_tempo").textContent = sF > 0 ? f1((sF * S.ct + H0) / 1000) + " km" : f1(-t / 1000) + " μs";
+    let txt;
+    if (sF > S.s1) txt = "Il raggio cosmico scende nell'alta atmosfera, ancora da solo.";
+    else if (sF > S.sMax) txt = "Ogni urto moltiplica le particelle: pioni, poi fotoni, elettroni e muoni.";
+    else if (sF > 0) txt = "Dopo il massimo le particelle perdono energia e diminuiscono; i muoni continuano quasi indisturbati.";
+    else txt = `Il fronte, sottile come un disco di pochi metri e largo chilometri, accende ${S.accese} serbatoi d'acqua della rete.`;
+    const restante = sF > 0 ? sF / C / 1000 : 0;
+    document.getElementById("fase_testo").innerHTML = txt + (sF > 0 ? `<br><span style="color:#94a3b8">tempo all'arrivo a terra: ${f1(restante)} μs</span>` : "");
+  } else {
+    document.getElementById("fase_titolo").textContent = "Tempo nel rivelatore";
+    document.getElementById("fase_tempo").textContent = f1((t - S.tMin) / 1000, 2) + " μs";
+    document.getElementById("fase_testo").textContent = t < S.tMin ? "Il muone arriva…" : t < S.tMax ? "La luce raggiunge i sensori: i primi diventano rossi, gli ultimi blu." : "Dal ritardo tra i sensori si ricostruisce la direzione (meno di 1°).";
+  }
+  document.getElementById("avanz").style.width = (100 * (S.t - S.tInizio) / (S.tFine - S.tInizio)) + "%";
+}
+
+// ======================================================================= ciclo
+let gioca = true, vel = 1, prec = performance.now(), trascina = false, ux = 0, uy = 0, giraAuto = true, vista = 0;
+function ciclo(ora) {
+  const dt = Math.min(0.1, (ora - prec) / 1000); prec = ora;
+  if (gioca) {
+    // rallentatore: Auger ~ 85 μs in 20 s, IceCube ~ 5 μs in 12 s
+    const durata = S.tipo === "auger" ? 22 : 13;
+    // per Auger S.t è il tempo che manca all'arrivo del fronte a terra (scende), per IceCube il tempo che sale
+    S.t += (S.tFine - S.tInizio) / durata * dt * vel;
+    if ((S.tipo === "auger" && S.t <= S.tFine) || (S.tipo === "ice" && S.t >= S.tFine)) { S.t = S.tFine; gioca = false; document.getElementById("b_play").textContent = "Riparti"; }
+  }
+  if (giraAuto && !trascina) cam.yaw += dt * 0.05;
+  aggiornaCamera();
+  sfondoCielo();
+  if (S.tipo === "auger") disegnaAuger(); else disegnaIceCube();
+  scriviFase(); disegnaProfilo();
+  requestAnimationFrame(ciclo);
+}
+
+// per Auger il tempo scorre dal valore alto (fronte in quota) verso quello negativo (dopo terra)
+function ricomincia() { S.t = S.tInizio; gioca = true; document.getElementById("b_play").textContent = "Pausa"; }
+
+// ======================================================================= comandi
+const sel = document.getElementById("s_evento");
+let modo = "auger";
+function riempiEventi() {
+  sel.innerHTML = "";
+  if (modo === "auger") {
+    for (const e of D.catalogo) {
+      const o = document.createElement("option"); o.value = e.id;
+      o.textContent = `${e.E} EeV · ${dataTesto(e.t)} · θ ${Math.round(e.theta)}°${e.xmax ? " · Xmax misurato" : ""}`; sel.appendChild(o);
+    }
+  } else {
+    const lista = [...D.icecat].sort((a, b) => (b.nome === "IC170922A") - (a.nome === "IC170922A") || (b.s || 0) - (a.s || 0));
+    for (const e of lista) {
+      const o = document.createElement("option"); o.value = e.nome;
+      o.textContent = `${e.nome} · ${e.E ? Math.round(e.E) + " TeV" : "?"} · cosmico ${e.s != null ? Math.round(e.s * 100) : "?"} %${e.nome === "IC170922A" ? " · TXS 0506+056" : ""}`; sel.appendChild(o);
+    }
+  }
+}
+function scegli(valore) {
+  if (modo === "auger") costruisciAuger(D.catalogo.find(e => e.id === valore) || D.catalogo[0]);
+  else costruisciIceCube(D.icecat.find(e => e.nome === valore) || D.icecat[0]);
+  sel.value = modo === "auger" ? S.ev.id : S.ev.nome;
+  ricomincia();
+}
+function cambiaModo(m, valore) {
+  modo = m;
+  document.getElementById("m_auger").classList.toggle("attivo", m === "auger");
+  document.getElementById("m_ice").classList.toggle("attivo", m === "ice");
+  riempiEventi(); scegli(valore || (m === "auger" ? D.catalogo[0].id : "IC170922A"));
+}
+document.getElementById("m_auger").onclick = () => cambiaModo("auger");
+document.getElementById("m_ice").onclick = () => cambiaModo("ice");
+sel.onchange = () => scegli(sel.value);
+document.getElementById("b_play").onclick = () => {
+  if ((S.tipo === "auger" && S.t <= S.tFine) || (S.tipo === "ice" && S.t >= S.tFine)) ricomincia();
+  else { gioca = !gioca; document.getElementById("b_play").textContent = gioca ? "Pausa" : "Riparti"; }
+};
+document.getElementById("b_capo").onclick = ricomincia;
+document.getElementById("s_vel").onchange = e => { vel = +e.target.value; };
+document.getElementById("b_vista").onclick = () => {
+  vista = (vista + 1) % 3; giraAuto = false;
+  if (S.tipo === "auger") { if (vista === 0) { cam.pitch = 0.28; } else if (vista === 1) { cam.pitch = 0.04; } else { cam.pitch = 1.2; } }
+  else { cam.pitch = [0.25, 0.02, 1.3][vista]; }
+};
+document.getElementById("tempo").onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
+  S.t = S.tInizio + (S.tFine - S.tInizio) * f;
+};
+cv.addEventListener("pointerdown", e => { trascina = true; ux = e.clientX; uy = e.clientY; cv.classList.add("trascina"); cv.setPointerCapture(e.pointerId); giraAuto = false; });
+cv.addEventListener("pointerup", () => { trascina = false; cv.classList.remove("trascina"); });
+cv.addEventListener("pointermove", e => {
+  if (!trascina) return;
+  cam.yaw -= (e.clientX - ux) * 0.005; cam.pitch = Math.max(-1.4, Math.min(1.45, cam.pitch + (e.clientY - uy) * 0.005));
+  ux = e.clientX; uy = e.clientY;
+});
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(300, Math.min(120000, cam.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+cv.addEventListener("dblclick", () => { giraAuto = !giraAuto; });
+addEventListener("keydown", e => {   // frecce = spostarsi (regola dei programmi 3D)
+  if (e.key === "ArrowUp") cam.dist *= 0.93;
+  else if (e.key === "ArrowDown") cam.dist /= 0.93;
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const v = e.key === "ArrowLeft" ? -1 : 1, passo = cam.dist * 0.05;
+    cam.centro = [cam.centro[0] + base.de[0] * passo * v, cam.centro[1] + base.de[1] * passo * v, cam.centro[2]];
+  } else if (e.key === " ") { document.getElementById("b_play").click(); e.preventDefault(); }
+});
+
+// avvio: ?auger=PAO… oppure ?neutrino=IC170922A
+if (PARAM.get("neutrino")) cambiaModo("ice", PARAM.get("neutrino"));
+else cambiaModo("auger", PARAM.get("auger") || undefined);
+aggiornaCamera();
+requestAnimationFrame(ciclo);
+window.SCIAME = { get S() { return S; }, cam, cambiaModo, scegli };
+</script>
+</body>
+</html>

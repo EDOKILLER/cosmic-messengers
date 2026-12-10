@@ -5,7 +5,7 @@ a = Analysis(
     ['messaggeri.py'],
     pathex=[],
     binaries=[],
-    datas=[('pioggia.html', '.'), ('messaggeri.png', '.')],
+    datas=[('pioggia.html', '.'), ('sciame.html', '.'), ('viaggio.html', '.'), ('messaggeri.png', '.')],
     hiddenimports=['PIL._tkinter_finder'],
     hookspath=[],
     hooksconfig={},
