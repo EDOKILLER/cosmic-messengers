@@ -1,7 +1,12 @@
-# Messaggeri dal cosmo 1.1
+# Messaggeri dal cosmo 1.2
 
 Raggi cosmici di energia estrema (Osservatorio Pierre Auger) e neutrini (IceCube) dai dati aperti delle due collaborazioni.
 © 2026 Edoardo Battistel · licenza BSD-3
+
+## Novità della 1.2 (8/12/2026)
+- Pioggia: la linea del tempo resta sempre sopra il riquadro dei comandi (con lo schermo ingrandito i comandi vanno su due righe e la coprivano).
+- Viaggio: le linee del neutrino e del raggio cosmico si vedono anche quando la sorgente è alle spalle della telecamera; per le sorgenti oltre l'orizzonte la telecamera non si avvicina più alla Via Lattea.
+- Finestra: «Video MP4» e «Sfondo animato» nella colonna di sinistra (al 200 % il quinto pulsante della barra in basso finiva coperto).
 
 ## Novità della 1.1 (8/12/2026)
 - **Lo sciame in 3D** (`sciame.html`): un raggio cosmico vero del catalogo (energia, angolo, Xmax degli eventi ibridi) colpisce l'atmosfera, diventa miliardi di particelle e accende i serbatoi della rete di Auger (1,5 km); profilo di Gaisser-Hillas e luce di fluorescenza. Per IceCube: il muone di un allarme vero di IceCat-1 (anche IC170922A di TXS 0506+056) attraversa il ghiaccio e la luce Čerenkov accende i sensori, colorati dal rosso al blu secondo il tempo. Nella pioggia, un clic su una pallina arancione o su un cerchio bianco apre lo sciame di quell'evento.

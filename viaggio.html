@@ -251,25 +251,29 @@ function disegnaGalassie() {
     }
   }
 }
+// polilinea che salta i tratti dietro la telecamera: con una sorgente lontana un estremo può finire alle spalle (1.2)
+function polilinea(punti) {
+  ctx.beginPath(); let primo = true;
+  for (const p of punti) { const q = P(p); if (!q) { primo = true; continue; } primo ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); primo = false; }
+  ctx.stroke();
+}
+function campiona(a, b, n) { const out = []; for (let k = 0; k <= n; k++) { const f = k / n; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]); } return out; }
+
 function disegnaViaggio(ora) {
   if (!st.src) return;
   const f = Math.min(1, st.t);
   // neutrino: linea dritta
-  const a = P(st.src.p), n = st.src.p.map(x => x * (1 - f));
+  const n = st.src.p.map(x => x * (1 - f));
+  ctx.strokeStyle = "rgba(103,232,249,0.85)"; ctx.lineWidth = 2 * DPR; ctx.setLineDash([]);
+  polilinea(campiona(st.src.p, n, 400));
   const b = P(n);
-  if (a && b) {
-    ctx.strokeStyle = "rgba(103,232,249,0.85)"; ctx.lineWidth = 2 * DPR; ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    if (f < 1) { const g = ctx.createRadialGradient(b[0], b[1], 0, b[0], b[1], 14 * DPR); g.addColorStop(0, "#ecfeff"); g.addColorStop(1, "rgba(103,232,249,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0], b[1], 14 * DPR, 0, 6.3); ctx.fill(); }
-  }
+  if (b && f < 1) { const g = ctx.createRadialGradient(b[0], b[1], 0, b[0], b[1], 14 * DPR); g.addColorStop(0, "#ecfeff"); g.addColorStop(1, "rgba(103,232,249,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0], b[1], 14 * DPR, 0, 6.3); ctx.fill(); }
   // raggio cosmico: cammino curvo, un po' in ritardo; niente se la sorgente è oltre l'orizzonte
   if (st.src.dist > 300) return;
   const fc = Math.max(0, Math.min(1, st.t * 0.93 - 0.02));
   const n_ = Math.floor(fc * (st.cr.length - 1));
   ctx.strokeStyle = "rgba(251,191,36,0.85)"; ctx.lineWidth = 2 * DPR; ctx.setLineDash([6 * DPR, 4 * DPR]);
-  ctx.beginPath(); let primo = true;
-  for (let k = 0; k <= n_; k++) { const q = P(st.cr[k]); if (!q) { primo = true; continue; } primo ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); primo = false; }
-  ctx.stroke(); ctx.setLineDash([]);
+  polilinea(st.cr.slice(0, n_ + 1)); ctx.setLineDash([]);
   const q = P(st.cr[n_]);
   if (q && fc < 1) { const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 14 * DPR); g.addColorStop(0, "#fff7ed"); g.addColorStop(1, "rgba(251,191,36,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], 14 * DPR, 0, 6.3); ctx.fill(); }
 }
@@ -302,7 +306,7 @@ function ciclo(ora) {
   if (st.in_viaggio) {
     st.t += dt / 12;                 // 12 secondi per il viaggio
     // la telecamera si avvicina alla Terra mentre le particelle arrivano
-    if (st.t > 0.55 && st.t < 1) { cam.logDist += (Math.log(Math.max(0.08, st.src.dist * 0.06)) - cam.logDist) * dt * 0.9;
+    if (st.t > 0.55 && st.t < 1 && st.src.dist <= 300) { cam.logDist += (Math.log(Math.max(0.08, st.src.dist * 0.06)) - cam.logDist) * dt * 0.9;
       cam.centro = cam.centro.map(x => x * (1 - dt * 0.9)); }
     if (st.t >= 1) { st.t = 1; st.in_viaggio = false; }
   }

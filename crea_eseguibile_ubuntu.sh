@@ -1,5 +1,5 @@
 #!/bin/bash
-# Messaggeri dal cosmo 1.1 – autotest, compilazione con PyInstaller e installazione su Ubuntu
+# Messaggeri dal cosmo 1.2 – autotest, compilazione con PyInstaller e installazione su Ubuntu
 # © 2026 Edoardo Battistel · licenza BSD-3
 # Uso: bash crea_eseguibile_ubuntu.sh   (dalla cartella versione_1.0; chiudere prima il programma)
 set -e
@@ -9,7 +9,7 @@ PY="$HOME/Claude/Astropy/venv_compila/bin/python"
 NOME="MessaggeriCosmo"
 CLASSE="Messaggericosmo"          # classe vera della finestra Tk (solo l'iniziale maiuscola)
 
-echo "=== Messaggeri dal cosmo 1.1 – $(date '+%d/%m/%Y %H:%M') ==="
+echo "=== Messaggeri dal cosmo 1.2 – $(date '+%d/%m/%Y %H:%M') ==="
 if pgrep -f "$HOME/.local/bin/$NOME" >/dev/null 2>&1; then
     echo "Il programma è aperto: chiudilo prima (altrimenti «File di testo occupato»)."; exit 1
 fi

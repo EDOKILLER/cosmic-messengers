@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Messaggeri dal cosmo 1.1 – raggi cosmici (Auger) e neutrini (IceCube)
+Messaggeri dal cosmo 1.2 – raggi cosmici (Auger) e neutrini (IceCube)
 © 2026 Edoardo Battistel · licenza BSD-3
 
 Finestra costruita con la libreria comune finestra_comune.py 1.1.

@@ -1,4 +1,4 @@
-=== AUTOTEST Messaggeri dal cosmo 1.1 – 08/12/2026 13:36:39
+=== AUTOTEST Messaggeri dal cosmo 1.2 – 08/12/2026 14:00:43
 Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1
 --- 1. Calcoli (dati simulati)
   OK  esposizione di Sommers (theta < 60: nulla sopra +24,8 gradi)
@@ -73,7 +73,7 @@ Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo di
    · mappa dei neutrini attorno a TXS 0506+056 pronta
    · neutrini: mappa attorno a NGC 1068…
    · mappa dei neutrini attorno a NGC 1068 pronta
-   · scheda salvata: 9 file in 2026-12-08_1339
+   · scheda salvata: 9 file in 2026-12-08_1403
    · scansione del cielo Nord: Dec -3° (1/85, 1 s)
    · scansione del cielo Nord: Dec +7° (11/85, 7 s)
    · scansione del cielo Nord: Dec +17° (21/85, 13 s)
@@ -81,9 +81,9 @@ Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo di
    · scansione del cielo Nord: Dec +37° (41/85, 22 s)
    · scansione del cielo Nord: Dec +47° (51/85, 25 s)
    · scansione del cielo Nord: Dec +57° (61/85, 28 s)
-   · scansione del cielo Nord: Dec +67° (71/85, 30 s)
-   · scansione del cielo Nord: Dec +77° (81/85, 31 s)
-   · scansione del cielo Nord finita in 64 s
+   · scansione del cielo Nord: Dec +67° (71/85, 31 s)
+   · scansione del cielo Nord: Dec +77° (81/85, 32 s)
+   · scansione del cielo Nord finita in 72 s
    · cielo Nord: punto più caldo RA 41.0°, Dec -0.5°, TS 30.0 (0.6° da NGC 1068)
    · pagine pronte: 23296 particelle; apro pioggia.html
    · sfondo animato: sfondo.html
@@ -101,7 +101,7 @@ Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo di
   OK   mappa dei neutrini attorno a TXS 0506+056
   OK   scheda PDF + PNG + CSV  – 889 kB
   OK   neutrini con l'energia (matrici di risoluzione)  – NGC 1068: ns 54.1, γ 3.42, TS 19.2
-  OK   scansione del cielo Nord: punto più caldo vicino a NGC 1068  – RA 41.0, Dec -0.5, TS 30.0, 64 s
+  OK   scansione del cielo Nord: punto più caldo vicino a NGC 1068  – RA 41.0, Dec -0.5, TS 30.0, 72 s
   OK   pagina «La pioggia dal cosmo»  – 824 kB
   OK   pagine «Lo sciame» e «Il viaggio» con i loro dati
   OK   sfondo animato  – sfondo.html
