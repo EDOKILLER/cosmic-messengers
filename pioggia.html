@@ -405,12 +405,22 @@ function ridimensiona() {
 }
 addEventListener("resize", ridimensiona);
 ridimensiona();
-// la linea del tempo sta sempre sopra il riquadro dei comandi, che con lo schermo ingrandito va su due righe (1.2)
+// la linea del tempo sta sempre sopra il riquadro dei comandi, che con lo schermo ingrandito va su due righe (1.2);
+// i riquadri laterali finiscono sopra la linea e, se il testo è lungo, scorrono (1.3)
 function sistemaLinea() {
   const c = document.getElementById("comandi"), l = document.getElementById("linea");
   if (!c || !l) return;
   const alto = c.classList.contains("nascosto") ? 0 : c.getBoundingClientRect().height;
-  l.style.bottom = Math.round(18 + alto + 14) + "px";
+  const basso = Math.round(18 + alto + 14);
+  l.style.bottom = basso + "px";
+  const cima = innerHeight - basso - l.getBoundingClientRect().height;   // bordo alto della linea
+  for (const id of ["info", "conti"]) {
+    const e = document.getElementById(id);
+    if (!e) continue;
+    const top = e.getBoundingClientRect().top;
+    e.style.maxHeight = Math.max(120, Math.round(cima - 16 - top)) + "px";
+    e.style.overflowY = "auto"; e.style.boxSizing = "border-box";
+  }
 }
 addEventListener("resize", sistemaLinea);
 addEventListener("load", sistemaLinea);

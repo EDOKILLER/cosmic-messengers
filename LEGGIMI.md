@@ -1,7 +1,11 @@
-# Messaggeri dal cosmo 1.2
+# Messaggeri dal cosmo 1.3
 
 Raggi cosmici di energia estrema (Osservatorio Pierre Auger) e neutrini (IceCube) dai dati aperti delle due collaborazioni.
 © 2026 Edoardo Battistel · licenza BSD-3
+
+## Novità della 1.3 (8/12/2026)
+
+- Pioggia: il riquadro delle spiegazioni a destra (e quello dei conteggi) finisce sopra la linea del tempo e scorre se il testo è lungo: la linea non passa più sopra le scritte.
 
 ## Novità della 1.2 (8/12/2026)
 - Pioggia: la linea del tempo resta sempre sopra il riquadro dei comandi (con lo schermo ingrandito i comandi vanno su due righe e la coprivano).

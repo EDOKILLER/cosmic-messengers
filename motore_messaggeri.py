@@ -33,7 +33,7 @@ import numpy as np
 
 import motore_neutrini as mn
 
-VERSIONE = "1.2"
+VERSIONE = "1.3"
 FIRMA = "© 2026 Edoardo Battistel"
 DATI = Path.home() / "Scrivania" / "Astronomia" / "Messaggeri"
 RISULTATI = Path.home() / "Scrivania" / "Astronomia" / "Messaggeri" / "Risultati"

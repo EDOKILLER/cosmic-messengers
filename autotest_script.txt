@@ -1,4 +1,4 @@
-=== AUTOTEST Messaggeri dal cosmo 1.2 – 08/12/2026 13:54:25
+=== AUTOTEST Messaggeri dal cosmo 1.3 – 08/12/2026 14:20:01
 Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1
 --- 1. Calcoli (dati simulati)
   OK  esposizione di Sommers (theta < 60: nulla sopra +24,8 gradi)
@@ -29,7 +29,7 @@ Python 3.14.4, numpy 2.3.5, scipy 1.16.3, matplotlib 3.10.7+dfsg1
    · neutrini con l'energia: M 87…
    · neutrini con l'energia: Cen A…
    · neutrini con l'energia: NGC 253…
-   · calcoli finiti in 20.5 s
+   · calcoli finiti in 22.6 s
    · neutrini: mappa attorno a NGC 1068…
    · pronto: Auger SD750: 54481 eventi; Auger Inclined: 2355 eventi; Auger SD1500: 22751 eventi; catalogo Auger: 109 eventi; IceCube 10 anni: 1134450 tracce; IceCat-1: 348 allarmi
   OK  esposizione di Sommers (theta < 60: nulla sopra +24,8 gradi)
@@ -73,20 +73,22 @@ Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo di
    · mappa dei neutrini attorno a TXS 0506+056 pronta
    · neutrini: mappa attorno a NGC 1068…
    · mappa dei neutrini attorno a NGC 1068 pronta
-   · scheda salvata: 9 file in 2026-12-08_1357
+   · scheda salvata: 9 file in 2026-12-08_1422
    · scansione del cielo Nord: Dec -3° (1/85, 1 s)
-   · scansione del cielo Nord: Dec +7° (11/85, 7 s)
-   · scansione del cielo Nord: Dec +17° (21/85, 13 s)
-   · scansione del cielo Nord: Dec +27° (31/85, 17 s)
-   · scansione del cielo Nord: Dec +37° (41/85, 21 s)
-   · scansione del cielo Nord: Dec +47° (51/85, 25 s)
-   · scansione del cielo Nord: Dec +57° (61/85, 27 s)
-   · scansione del cielo Nord: Dec +67° (71/85, 29 s)
-   · scansione del cielo Nord: Dec +77° (81/85, 30 s)
-   · scansione del cielo Nord finita in 63 s
+   · scansione del cielo Nord: Dec +7° (11/85, 8 s)
+   · scansione del cielo Nord: Dec +17° (21/85, 14 s)
+   · scansione del cielo Nord: Dec +27° (31/85, 20 s)
+   · scansione del cielo Nord: Dec +37° (41/85, 24 s)
+   · scansione del cielo Nord: Dec +47° (51/85, 28 s)
+   · scansione del cielo Nord: Dec +57° (61/85, 31 s)
+   · scansione del cielo Nord: Dec +67° (71/85, 33 s)
+   · scansione del cielo Nord: Dec +77° (81/85, 34 s)
+   · scansione del cielo Nord finita in 73 s
    · cielo Nord: punto più caldo RA 41.0°, Dec -0.5°, TS 30.0 (0.6° da NGC 1068)
    · pagine pronte: 23296 particelle; apro pioggia.html
    · sfondo animato: sfondo.html
+/usr/lib/python3/dist-packages/matplotlib/projections/geo.py:397: RuntimeWarning: invalid value encountered in arcsin
+  theta = np.arcsin(y / np.sqrt(2))
 --- 3. Controllo della finestra (libreria comune)
   scala 100 %: finestra 2704×1456 pixel, riga 49 px, dpi grafici 250
   scala 150 %: finestra 2704×1456 pixel, riga 73 px, dpi grafici 372
@@ -101,7 +103,7 @@ Neutrini da GB6 J1542+6129: ns = 28.0, TS = 8.6 (circa 2.9 sigma locali, solo di
   OK   mappa dei neutrini attorno a TXS 0506+056
   OK   scheda PDF + PNG + CSV  – 889 kB
   OK   neutrini con l'energia (matrici di risoluzione)  – NGC 1068: ns 54.1, γ 3.42, TS 19.2
-  OK   scansione del cielo Nord: punto più caldo vicino a NGC 1068  – RA 41.0, Dec -0.5, TS 30.0, 63 s
+  OK   scansione del cielo Nord: punto più caldo vicino a NGC 1068  – RA 41.0, Dec -0.5, TS 30.0, 73 s
   OK   pagina «La pioggia dal cosmo»  – 824 kB
   OK   pagine «Lo sciame» e «Il viaggio» con i loro dati
   OK   sfondo animato  – sfondo.html
